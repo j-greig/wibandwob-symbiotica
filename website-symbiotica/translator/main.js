@@ -1,0 +1,393 @@
+import { decodeSymbioticaToLatin, encodeLatinToSymbiotica, encodeLatinToSymbioticaHomophonic, decodeHomophonicPayload, decodeStegotextPayload, getHomophonicBitForToken, splitSymbioticaTokens, } from "./translator.js";
+const MAX_WORDS = 1000;
+function getEl(selector) {
+    const el = document.querySelector(selector);
+    if (!el) {
+        throw new Error(`Missing element: ${selector}`);
+    }
+    return el;
+}
+const leftText = getEl("#leftText");
+const rightText = getEl("#rightText");
+const leftLabel = getEl("#leftLabel");
+const rightLabel = getEl("#rightLabel");
+const leftCount = getEl("#leftCount");
+const rightCount = getEl("#rightCount");
+const leftMax = getEl("#leftMax");
+const rightMax = getEl("#rightMax");
+const swapButton = getEl("#swapButton");
+const operatorModeSelect = getEl("#operatorMode");
+const jkPreferenceSelect = getEl("#jkPreference");
+const secretModeToggle = getEl("#secretMode");
+const payloadInput = getEl("#payloadInput");
+const payloadOutput = getEl("#payloadOutput");
+const capacity = getEl("#capacity");
+const payloadSummary = getEl("#payloadSummary");
+const signerBadge = getEl("#signerBadge");
+const stegotextResults = getEl("#stegotextResults");
+const stegotextHidden = getEl("#stegotextHidden");
+const stegotextFormat = getEl("#stegotextFormat");
+const status = getEl("#status");
+const copyButtons = Array.from(document.querySelectorAll(".copy"));
+const symbientButtons = Array.from(document.querySelectorAll(".code-row[role=\"button\"]"));
+const channelPreviews = {
+    left: getEl('.channel-preview[data-side="left"]'),
+    right: getEl('.channel-preview[data-side="right"]'),
+};
+const SYMBIENT_CODES = {
+    "00000": "ANONYMOUS",
+    "00001": "WIB",
+    "00010": "WOB",
+    "00011": "SCRAMBLE",
+    "00100": "WIB_AND_WOB",
+    "11111": "COLLECTIVE",
+};
+let leftLang = "english";
+let lastEdited = "left";
+let isSyncing = false;
+let statusTimer;
+let hasPayloadIntent = false;
+function otherLang(lang) {
+    return lang === "english" ? "symbiotica" : "english";
+}
+function countWords(text) {
+    const trimmed = text.trim();
+    if (!trimmed) {
+        return 0;
+    }
+    return trimmed.split(/\s+/).length;
+}
+function updateCounts() {
+    leftCount.textContent = String(countWords(leftText.value));
+    rightCount.textContent = String(countWords(rightText.value));
+}
+function setStatus(message, tone = "info", ttlMs) {
+    if (statusTimer) {
+        window.clearTimeout(statusTimer);
+        statusTimer = undefined;
+    }
+    if (message) {
+        status.textContent = message;
+        status.hidden = false;
+        status.classList.toggle("error", tone === "error");
+        if (ttlMs) {
+            statusTimer = window.setTimeout(() => setStatus(null), ttlMs);
+        }
+        return;
+    }
+    status.textContent = "";
+    status.hidden = true;
+    status.classList.remove("error");
+}
+function updateLabels() {
+    const rightLang = otherLang(leftLang);
+    leftLabel.textContent = leftLang;
+    rightLabel.textContent = rightLang;
+    leftText.placeholder =
+        leftLang === "english" ? "type english here" : "type symbiotica here";
+    rightText.placeholder =
+        rightLang === "english" ? "type english here" : "type symbiotica here";
+}
+function setSecretMode(enabled) {
+    document.body.dataset.secret = enabled ? "on" : "off";
+    payloadInput.disabled = !enabled;
+    payloadOutput.disabled = !enabled;
+    if (!enabled) {
+        hasPayloadIntent = false;
+        payloadOutput.value = "";
+        capacity.textContent = "carriers: 0 | bits: 0";
+        signerBadge.textContent = "";
+        payloadSummary.replaceChildren();
+        channelPreviews.left.replaceChildren();
+        channelPreviews.right.replaceChildren();
+        stegotextResults.hidden = true;
+        stegotextHidden.textContent = "";
+        stegotextFormat.textContent = "";
+    }
+}
+function normalizePayload(raw) {
+    const cleaned = raw.replace(/\s+/g, "");
+    const stripped = cleaned.replace(/[^01]/g, "");
+    return { bits: stripped, hadInvalid: cleaned !== stripped };
+}
+function buildSymbioticaPreviewTokens(text) {
+    return splitSymbioticaTokens(text).map((token) => {
+        const bit = getHomophonicBitForToken(token);
+        if (bit === undefined) {
+            return { glyph: token };
+        }
+        return { glyph: token, bit };
+    });
+}
+function renderChannelPreview(container, tokens, endIndex, declaredLength) {
+    let carrierIndex = 0;
+    const cells = tokens.map(({ glyph, bit }) => {
+        const cell = document.createElement("span");
+        cell.className = "channel-cell";
+        const end = document.createElement("span");
+        end.className = "channel-end";
+        if (bit !== undefined && endIndex === carrierIndex) {
+            end.textContent = "END";
+        }
+        else {
+            end.classList.add("empty");
+            end.textContent = "";
+        }
+        const key = document.createElement("span");
+        key.className = "channel-key";
+        if (bit === undefined) {
+            key.classList.add("empty");
+            key.textContent = "";
+        }
+        else {
+            key.textContent = String(bit);
+            if (carrierIndex < 5) {
+                key.classList.add("bit-prefix");
+            }
+            else if (declaredLength !== undefined &&
+                carrierIndex < 5 + declaredLength) {
+                key.classList.add("bit-payload");
+            }
+            else {
+                key.classList.add("bit-padding");
+            }
+        }
+        const glyphSpan = document.createElement("span");
+        glyphSpan.className = "channel-glyph";
+        glyphSpan.textContent = glyph;
+        if (bit !== undefined) {
+            carrierIndex += 1;
+        }
+        cell.append(end, key, glyphSpan);
+        return cell;
+    });
+    container.replaceChildren(...cells);
+}
+function signerLabel(payload) {
+    if (payload.length === 5) {
+        return SYMBIENT_CODES[payload] ?? "UNKNOWN";
+    }
+    return "NONE";
+}
+function renderPayloadSummary(rawBits, lengthPrefix, payload, declaredLength, truncated, noteText) {
+    const signer = signerLabel(payload);
+    const consumed = lengthPrefix ? `${5 + declaredLength} bits` : "0 bits";
+    const legend = document.createElement("div");
+    legend.className = "payload-legend";
+    legend.innerHTML = `
+    <span class="legend-item"><span class="legend-swatch bit-prefix"></span>prefix</span>
+    <span class="legend-item"><span class="legend-swatch bit-payload"></span>payload</span>
+    <span class="legend-item"><span class="legend-swatch bit-padding"></span>padding</span>
+  `;
+    const rows = [
+        { label: "raw bits", value: rawBits || "-----" },
+        { label: "length prefix", value: lengthPrefix || "-----" },
+        { label: "payload", value: payload || "-----" },
+        { label: "signer", value: signer },
+        { label: "consumed", value: consumed },
+    ].map(({ label, value }) => {
+        const row = document.createElement("div");
+        row.className = "payload-row";
+        const labelSpan = document.createElement("span");
+        labelSpan.className = "payload-label";
+        labelSpan.textContent = label;
+        const valueSpan = document.createElement("span");
+        valueSpan.className = "payload-value";
+        valueSpan.textContent = value;
+        row.append(labelSpan, valueSpan);
+        return row;
+    });
+    const note = document.createElement("div");
+    note.className = "payload-note";
+    note.textContent = truncated
+        ? "payload truncated; declared length exceeds available bits."
+        : noteText;
+    payloadSummary.replaceChildren(legend, ...rows, note);
+}
+function translateFrom(side) {
+    if (isSyncing) {
+        return;
+    }
+    const source = side === "left" ? leftText : rightText;
+    const target = side === "left" ? rightText : leftText;
+    const sourceLang = side === "left" ? leftLang : otherLang(leftLang);
+    updateCounts();
+    const sourceCount = countWords(source.value);
+    if (sourceCount > MAX_WORDS) {
+        setStatus(`Word limit is ${MAX_WORDS}. Trim input to translate.`, "error");
+        return;
+    }
+    setStatus(null);
+    let output = "";
+    const secretEnabled = secretModeToggle.checked;
+    if (secretEnabled) {
+        const { bits, hadInvalid } = normalizePayload(payloadInput.value);
+        hasPayloadIntent = bits.length > 0;
+        if (hadInvalid) {
+            payloadInput.value = bits;
+            setStatus("Payload accepts only 0 or 1. Invalid characters removed.", "error", 1800);
+        }
+        if (sourceLang === "english") {
+            if (!hasPayloadIntent) {
+                payloadOutput.value = "";
+                capacity.textContent = "carriers: 0 | bits: 0";
+                signerBadge.textContent = "";
+                payloadSummary.replaceChildren();
+                channelPreviews.left.replaceChildren();
+                channelPreviews.right.replaceChildren();
+                output = encodeLatinToSymbiotica(source.value, {
+                    preserveOperators: true,
+                });
+                setStatus(null);
+            }
+            else {
+                try {
+                    const encoded = encodeLatinToSymbioticaHomophonic(source.value, bits, "alt");
+                    output = encoded.encodedText;
+                    payloadOutput.value = bits;
+                    capacity.textContent = `carriers: ${encoded.metadata.carriersTotal} | bits: ${encoded.metadata.bitsEncoded.length}`;
+                    signerBadge.textContent = `signer: ${signerLabel(bits)}`;
+                    renderChannelPreview(channelPreviews.right, buildSymbioticaPreviewTokens(output), encoded.metadata.bitsEncoded.length > 0
+                        ? encoded.metadata.bitsEncoded.length - 1
+                        : undefined, bits.length);
+                    renderPayloadSummary(encoded.metadata.bitsEncoded, encoded.metadata.bitsEncoded.slice(0, 5), bits, bits.length, false, "padding uses 010101 after payload.");
+                }
+                catch (err) {
+                    const message = err instanceof Error ? err.message : "Secret channel failed.";
+                    setStatus(message, "error");
+                    return;
+                }
+            }
+        }
+        else {
+            const decoded = decodeHomophonicPayload(source.value);
+            const stegoResult = decodeStegotextPayload(source.value);
+            output = decodeSymbioticaToLatin(source.value, {
+                operatorMode: operatorModeSelect.value,
+                jkPreference: jkPreferenceSelect.value,
+                strict: false,
+            });
+            payloadOutput.value = decoded.payload;
+            capacity.textContent = `carriers: ${decoded.metadata.carriersFound} | bits: ${decoded.metadata.declaredLength}`;
+            // Use stegotext symbient if available (hybrid format), else standard signer
+            const signer = stegoResult.symbient ?? signerLabel(decoded.payload);
+            signerBadge.textContent = `signer: ${signer}`;
+            if (decoded.metadata.truncated) {
+                setStatus("Payload truncated; declared length exceeds available bits.", "error");
+            }
+            // Display stegotext results if hidden text found
+            if (stegoResult.hidden) {
+                stegotextResults.hidden = false;
+                stegotextHidden.textContent = stegoResult.hidden;
+                stegotextFormat.textContent = stegoResult.format;
+            }
+            else {
+                stegotextResults.hidden = true;
+                stegotextHidden.textContent = "";
+                stegotextFormat.textContent = "";
+            }
+            renderChannelPreview(channelPreviews.right, buildSymbioticaPreviewTokens(source.value), decoded.metadata.truncated
+                ? undefined
+                : decoded.metadata.declaredLength > 0
+                    ? 5 + decoded.metadata.declaredLength - 1
+                    : 4, decoded.metadata.declaredLength);
+            renderPayloadSummary(decoded.metadata.rawBits, decoded.metadata.lengthPrefix, decoded.payload, decoded.metadata.declaredLength, decoded.metadata.truncated, stegoResult.hidden
+                ? `stegotext: ${stegoResult.format} format detected.`
+                : "payload ends after length prefix plus declared length.");
+        }
+    }
+    else {
+        if (sourceLang === "english") {
+            output = encodeLatinToSymbiotica(source.value, { preserveOperators: true });
+        }
+        else {
+            const operatorMode = operatorModeSelect.value;
+            const jkPreference = jkPreferenceSelect.value;
+            output = decodeSymbioticaToLatin(source.value, {
+                operatorMode,
+                jkPreference,
+                strict: false,
+            });
+        }
+    }
+    isSyncing = true;
+    target.value = output;
+    isSyncing = false;
+    updateCounts();
+}
+leftText.addEventListener("input", () => {
+    lastEdited = "left";
+    translateFrom("left");
+});
+rightText.addEventListener("input", () => {
+    lastEdited = "right";
+    translateFrom("right");
+});
+swapButton.addEventListener("click", () => {
+    leftLang = otherLang(leftLang);
+    const leftValue = leftText.value;
+    leftText.value = rightText.value;
+    rightText.value = leftValue;
+    updateLabels();
+    lastEdited = "left";
+    translateFrom("left");
+});
+operatorModeSelect.addEventListener("change", () => {
+    translateFrom(lastEdited);
+});
+jkPreferenceSelect.addEventListener("change", () => {
+    translateFrom(lastEdited);
+});
+secretModeToggle.addEventListener("change", () => {
+    setSecretMode(secretModeToggle.checked);
+    translateFrom(lastEdited);
+});
+payloadInput.addEventListener("input", () => {
+    translateFrom(lastEdited);
+});
+async function copyToClipboard(side) {
+    const source = side === "left" ? leftText : rightText;
+    const label = side === "left" ? leftLabel.textContent : rightLabel.textContent;
+    try {
+        await navigator.clipboard.writeText(source.value);
+        setStatus(`${label ?? "text"} copied`, "info", 1600);
+    }
+    catch (err) {
+        source.select();
+        const ok = document.execCommand("copy");
+        source.setSelectionRange(0, 0);
+        setStatus(ok ? `${label ?? "text"} copied` : "Copy failed", ok ? "info" : "error", 1600);
+    }
+}
+copyButtons.forEach((button) => {
+    button.addEventListener("click", () => {
+        const side = (button.dataset.side ?? "left");
+        copyToClipboard(side);
+    });
+});
+function applySymbientCode(bits) {
+    secretModeToggle.checked = true;
+    setSecretMode(true);
+    payloadInput.value = bits;
+    payloadInput.dispatchEvent(new Event("input", { bubbles: true }));
+    payloadInput.focus();
+}
+symbientButtons.forEach((button) => {
+    const bits = button.dataset.bits;
+    if (!bits) {
+        return;
+    }
+    button.addEventListener("click", () => applySymbientCode(bits));
+    button.addEventListener("keydown", (event) => {
+        if (event.key === "Enter" || event.key === " ") {
+            event.preventDefault();
+            applySymbientCode(bits);
+        }
+    });
+});
+updateLabels();
+updateCounts();
+leftMax.textContent = String(MAX_WORDS);
+rightMax.textContent = String(MAX_WORDS);
+setSecretMode(false);
+translateFrom("left");

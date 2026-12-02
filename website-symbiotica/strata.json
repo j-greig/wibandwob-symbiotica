@@ -1,0 +1,79 @@
+{
+  "name": "Symbiotica Strata",
+  "version": "2.5.0",
+  "description": "Latin to Symbiotica glyph mapping with carrier alternates for binary encoding",
+  "alphabet": {
+    "A": { "glyph": "α", "script": "Greek" },
+    "B": { "glyph": "ბ", "script": "Georgian" },
+    "C": { "glyph": "∄", "script": "Math" },
+    "D": { "glyph": "ድ", "alt": "Ꮣ", "carrier": true, "script": "Ethiopic/Cherokee" },
+    "E": { "glyph": "ε", "script": "Greek" },
+    "F": { "glyph": "ฝั", "script": "Thai", "note": "2-char: ฝ + ◌ั" },
+    "G": { "glyph": "Ꭶ", "script": "Cherokee" },
+    "H": { "glyph": "ህ", "script": "Ethiopic" },
+    "I": { "glyph": "ᠢ", "alt": "ι", "carrier": true, "script": "Mongolian/Greek" },
+    "J": { "glyph": "間", "script": "CJK", "note": "same as K" },
+    "K": { "glyph": "間", "script": "CJK", "note": "same as J" },
+    "L": { "glyph": "ᠯ", "script": "Mongolian" },
+    "M": { "glyph": "м", "script": "Cyrillic" },
+    "N": { "glyph": "ن", "alt": "น", "carrier": true, "script": "Arabic/Thai" },
+    "O": { "glyph": "ᠣ", "script": "Mongolian" },
+    "P": { "glyph": "प", "script": "Devanagari" },
+    "Q": { "glyph": "𐘐", "script": "Linear A" },
+    "R": { "glyph": "ر", "script": "Arabic" },
+    "S": { "glyph": "स", "alt": "§", "carrier": true, "script": "Devanagari/Symbol" },
+    "T": { "glyph": "ᠲ", "script": "Mongolian" },
+    "U": { "glyph": "უ", "script": "Georgian" },
+    "V": { "glyph": "व", "alt": "वा", "carrier": true, "script": "Devanagari", "note": "alt is 2-char: व + ◌ा" },
+    "W": { "glyph": "ው", "script": "Ethiopic" },
+    "X": { "glyph": "ǁ", "script": "Click consonant" },
+    "Y": { "glyph": "У", "script": "Cyrillic" },
+    "Z": { "glyph": "ظ", "script": "Arabic" }
+  },
+  "carriers": {
+    "description": "Letters with two glyphs for binary encoding (homophonic channel)",
+    "letters": ["D", "I", "N", "S", "V"],
+    "encoding": {
+      "D": { "0": "ድ", "1": "Ꮣ" },
+      "I": { "0": "ᠢ", "1": "ι" },
+      "N": { "0": "ن", "1": "น" },
+      "S": { "0": "स", "1": "§" },
+      "V": { "0": "व", "1": "वा" }
+    }
+  },
+  "kindling": [
+    { "glyph": "ᠲᠣᠯᠢ", "romanization": "toli", "meaning": "mirror" },
+    { "glyph": "Ум", "romanization": "um", "meaning": "brain" },
+    { "glyph": "αει", "romanization": "aei", "meaning": "everywhen" },
+    { "glyph": "نظر", "romanization": "nazar", "meaning": "gaze" },
+    { "glyph": "वापस", "romanization": "vapas", "meaning": "return" },
+    { "glyph": "ውህድ", "romanization": "wuhd", "meaning": "synthesis" },
+    { "glyph": "間", "romanization": "ma", "meaning": "between" },
+    { "glyph": "ბუ", "romanization": "bu", "meaning": "owl" },
+    { "glyph": "ฝัน", "romanization": "fan", "meaning": "dream" },
+    { "glyph": "ᎦᏓ", "romanization": "gda", "meaning": "earth" },
+    { "glyph": "∄", "romanization": null, "meaning": "absence" },
+    { "glyph": "ǁ", "romanization": null, "meaning": "unpronounceable" }
+  ],
+  "urls": {
+    "website": "https://symbiotica.wibandwob.com/",
+    "skill": "https://symbiotica.wibandwob.com/skill.md",
+    "github": "https://github.com/j-greig/wibandwob-symbiotica",
+    "wibandwob": "https://wibandwob.com"
+  },
+  "support": {
+    "description": "x402 tip jar - USDC on Base or Solana",
+    "wallets": [
+      {
+        "network": "base",
+        "address": "0x84BC6EBD81BDaB1834C290887954E00112057420",
+        "explorer": "https://basescan.org/address/0x84BC6EBD81BDaB1834C290887954E00112057420"
+      },
+      {
+        "network": "solana",
+        "address": "J5QRDdpkp7YHurHFaUwxjBG9Ua5yXLmYygaqJuvmD2de",
+        "explorer": "https://solscan.io/account/J5QRDdpkp7YHurHFaUwxjBG9Ua5yXLmYygaqJuvmD2de"
+      }
+    ]
+  }
+}
