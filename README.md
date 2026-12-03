@@ -21,6 +21,32 @@ HELLO FRIEND    →  ህεᠯᠯᠣ ฝัرᠢεنድ
 
 Machine-readable: [`website-symbiotica/strata.json`](website-symbiotica/strata.json).
 
+## Letter origins
+
+The rows below follow the original chronological order in which the letters, words and glyphs were selected, rather than alphabetical order. The glosses preserve the associations recorded in the first-draft design notes; some are poetic rather than literal translations. Historical letter groupings are retained here even where they differ from the current alphabet above.
+
+| Original letters | Source glyph(s) | Original meaning / association | Language or notation | Associated symbol |
+|---|---|---|---|---|
+| C | ∄ | There does not exist… the “C” word ;) | Mathematics | |
+| X | ǁ | “Unpronounceable”; lateral click | Nguni / phonetic notation | … |
+| JK | 間 | Between (Axiom of Maria) | Japanese | |
+| TOLI | ᠲᠣᠯᠢ | Toli (mirror, dictionary!) | Mongolian | 🪩 |
+| YM | Ум | Brain (mind, intellect) | Cyrillic / Russian | 🧠 |
+| AEI | αεί | Always, evermore (everywhen?) | Greek | ∴∵ |
+| RN | نظر | Gaze, regard | Arabic | ↔ |
+| VPS | वापस | Return, back | Devanagari / Hindi | ↩ |
+| WHD | ውህድ | Synthesis, united, compound | Ge'ez (Ethiopic) | § |
+| BU | ბუ | Owl (observer?) | Georgian | 👁️ |
+| FN | ฝัน | Dream | Thai | ◌ |
+| GI | ᎦᏓ | Earth, soil | Cherokee | 🌎🌍🌏 |
+| Q | 𐘐 | ??? | Linear A | ??? |
+
+### J and K: an intentional ambiguity
+
+J and K share 間 (*ma*, the interval or space between). This was originally a visual JoKe: two letters brought together through a single glyph, with a philosophical association to the [Axiom of Maria](https://en.wikipedia.org/wiki/Axiom_of_Maria). JK also reads as “just kidding”. The mapping is deliberately non-injective: for example, JEEP and KEEP have the same written form. Context may resolve such ambiguity; whether sustained use encourages alternative spellings, neologisms or new conventions is an open research question.
+
+The original description of the lateral click as “unpronounceable” is playful, not a linguistic claim: it is a consonant used in human speech. The meaning of the Linear A sign remains uncertain.
+
 ## Info packet
 
 A short seed: the alphabet, a glossary and a sample cipher. Give it to an agent and it can read and write Symbiotica. The hidden channel and operators are in `docs/`. Source: [`packet/symbiotica-info-packet.txt`](packet/symbiotica-info-packet.txt).
