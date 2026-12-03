@@ -66,5 +66,38 @@ ok('letters CAT', t.payloadAsLetters('000110000110100') === 'CAT');
 ok('letters single group', t.payloadAsLetters('00001') === 'A' && t.payloadAsLetters('11010') === 'Z');
 for (const p of ['', '00000', '11011', '0001', '000110000', '0001100000']) ok('letters none ' + (p||'-'), t.payloadAsLetters(p) === null);
 for (const p of ['000110000110100', '00001', '11010', '', '00000', '11011', '0001', '000110000', '0001100000', '110101101011010110101101011010']) ok('letters python parity ' + (p||'-'), String(t.payloadAsLetters(p)) === py("import sys,homophonic_channel as h; print(h.payload_as_letters(sys.argv[1]) or 'null')", p));
+// 10 hybrid stegotext frame written by translator.js (encodeStegotextPayload)
+const cli = (...a) => execFileSync('node', ['cli.mjs', ...a], {cwd: W+'/tools/translator', encoding: 'utf8'});
+for (const [hid, sym] of [['HI WOB', 'SCRAMBLE'], ['meet at dusk.', 'COLLECTIVE'], ["it's ok?", 'ANONYMOUS'], ['A', 'WIB']]) {
+  const e = t.encodeStegotextPayload(long, hid, sym);
+  const back = JSON.parse(py("import sys,json,stegotext as s; p,h,y,m=s.decode_stegotext(sys.argv[1]); print(json.dumps([h,y,m['format']]))", e.encodedText));
+  ok('js hybrid read by python ' + sym, back[0] === hid.toUpperCase() && back[1] === sym && back[2] === 'hybrid', JSON.stringify(back));
+  const pyo = JSON.parse(py("import sys,json,stegotext as s; e,m=s.encode_stegotext(sys.argv[1], sys.argv[2], sys.argv[3]); print(json.dumps([e,m['payload_bits']]))", long, hid, sym));
+  const r = t.decodeStegotextPayload(pyo[0]);
+  ok('python hybrid read by js ' + sym, r.format === 'hybrid' && r.hidden === hid.toUpperCase() && r.symbient === sym && pyo[1] === e.metadata.bitsEncoded, JSON.stringify(r).slice(0, 120));
+  ok('hybrid reads as signer in the standard decoder ' + sym, t.decodeHomophonicPayload(e.encodedText).payload === e.metadata.symbientBits);
+}
+{ // no padding: byte for byte
+  const exact = 'DIVIDED NIGHT SINGS INSIDE VISIONS DIVIDE';
+  const js = t.encodeStegotextPayload(exact, 'hi', 'WIB').encodedText;
+  ok('hybrid byte for byte with stegotext.py', js === py("import sys,stegotext as s; print(s.encode_stegotext(sys.argv[1], 'hi', 'WIB')[0])", exact));
+}
+threw = ''; try { t.encodeStegotextPayload('DIVIDED NIGHT', 'hi'); } catch (e) { threw = e.message; }
+ok('hybrid too few carriers names need/have', /need 28, have 8/.test(threw), threw);
+threw = ''; try { t.encodeStegotextPayload(long, 'room 3'); } catch (e) { threw = e.message; }
+ok('hybrid refuses characters outside the set', /"3"/.test(threw), threw);
+ok('hybrid signer as 5-bit string', t.encodeStegotextPayload(long, 'HI', '01101').metadata.symbientBits === '01101');
+// 11 one line, one frame: readings the CLI reports
+const anonLine = t.encodeLatinToSymbioticaHomophonic('DIVIDED NIGHT SINGS INSIDE VISIONS', '00000', 'alt').encodedText;
+const ra = JSON.parse(cli('read', anonLine, '--force-legacy', '--json'));
+ok('ANONYMOUS alt line: signer, no letters, no stegotext', ra.signer === 'ANONYMOUS' && ra.letters === null && ra.stegotext.format === 'standard' && ra.stegotext.hidden === null && ra.frame === 'standard (signer)', JSON.stringify(ra).slice(0, 160));
+ok('ANONYMOUS alt line: forced legacy is labelled forced', ra.legacyForced.forced === true && ra.legacyForced.hidden === 'BUJ' && ra.legacyForced.truncated === true, JSON.stringify(ra.legacyForced));
+ok('python reads no stegotext in the ANONYMOUS alt line', py("import sys,stegotext as s; print(s.decode_stegotext(sys.argv[1])[3]['format'])", anonLine) === 'standard');
+const owl = JSON.parse(cli('encode', cover, '--word', 'OWL', '--json')).encodedText;
+const ro = JSON.parse(cli('read', owl, '--json'));
+ok('OWL line reads as letters, not stegotext', ro.letters === 'OWL' && ro.signer === null && ro.stegotext.hidden === null && ro.frame === 'short word', JSON.stringify(ro).slice(0, 160));
+const rh = JSON.parse(cli('read', t.encodeStegotextPayload(long, 'HI WOB', 'WOB').encodedText, '--json'));
+ok('hybrid line reads as hidden text and signer', rh.frame === 'hybrid' && rh.stegotext.hidden === 'HI WOB' && rh.stegotext.signer === 'WOB' && rh.signer === 'WOB' && rh.letters === null, JSON.stringify(rh).slice(0, 160));
+ok('cli check --text agrees', JSON.parse(cli('check', long, '--text', 'HI WOB', '--id', 'WIB', '--json')).ok === true);
 console.log(fails ? fails + ' FAILED' : 'ALL PASS');
 process.exit(fails ? 1 : 0);

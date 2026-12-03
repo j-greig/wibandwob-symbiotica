@@ -29,7 +29,37 @@ MSB-first ordering
 
 - First 5 bits encode payload length (0-31)
 - Remaining carriers hold the payload
-- Unused carriers are randomised (stego-safe)
+- Carriers after the payload hold padding: 0101... or zeros (fixed), or random bits
+
+---
+
+## Frames
+
+A line carries the standard frame, the short word frame (a standard frame read as letters) or a stegotext frame.
+
+| Frame | Bits, in carrier order | Carriers needed | Reported by |
+|-------|------------------------|-----------------|-------------|
+| Standard | [5-bit length L][L-bit payload], L = 0-31; a 5-bit payload is a symbient ID (the signer) | 5 + L | `decode()`, `decodeHomophonicPayload` |
+| Short word | standard frame whose payload is 2-6 letters of 5 bits each (A = 00001 ... Z = 11010) | 5 + 5 per letter | `payload_as_letters()`, `payloadAsLetters`, `letters` in `decode()` |
+| Hybrid stegotext | [00101][5-bit symbient][8-bit text length N][N characters of 5 bits] | 18 + 5N | `decode_stegotext()`, `decodeStegotextPayload`: format `hybrid` |
+| Legacy stegotext | [8-bit text length N][N characters of 5 bits], no marker | 8 + 5N | `decode_stegotext()`, `decodeStegotextPayload`: format `legacy` |
+
+Stegotext characters: space = 00000, A-Z = 00001-11010, then `.` `,` `!` `?` `'` = 11011-11111.
+
+Read a line in this order:
+
+1. Read the standard frame. A 5-bit payload is the signer.
+2. If `decode_stegotext()` or `decodeStegotextPayload` reports format `hybrid`, the line carries hidden text, signed by its 5-bit payload.
+3. If the payload is 10-30 bits and every 5-bit group is 00001-11010, read it as letters.
+4. Read the legacy frame only when `decode_stegotext()` or `decodeStegotextPayload` reports format `legacy`.
+
+Rules:
+
+- A line carries one frame.
+- Write new hidden text with the hybrid frame: `encode_stegotext(surface, hidden, symbient)` in stegotext.py, `encodeStegotextPayload(surface, hidden, symbient)` in the translator.
+- The legacy frame has no marker, so read it only when a decoder reports it, and do not write new lines with it. Applied to any other line, it reads the length prefix and padding as text: the ANONYMOUS line "DIVIDED NIGHT SINGS INSIDE VISIONS" with 0101 padding reads as "BUJ".
+- Fixed padding (0101... or zeros) after a standard payload is never a message. Both stegotext decoders report format `standard` for it.
+- Random padding cannot be told apart from stegotext. A legacy reading of a randomly padded line that does not spell words is padding.
 
 ---
 
@@ -90,20 +120,20 @@ Semantic dimensions encoded as binary flags.
    - Append bit to bitstring
 3. Parse first 5 bits as LENGTH
 4. Extract next LENGTH bits as PAYLOAD
-5. Interpret payload (signature, mood, or both)
+5. Interpret payload (signature, mood, letters, or a hybrid stegotext signer); see Frames
 ```
 
 ---
 
 ## Example: Decode Signature
 
-**Encoded:** `वᠢ§ᠢᠣนस ᠢن Ꮣαر間นε§स`
+**Encoded:** `वᠢ§ᠢᠣนस ᠢن Ꮣαر間นεस§`
 
 ```
-Carriers:  व  ᠢ  §  ᠢ  น  स  ᠢ  ن  Ꮣ  น  §  स
-Bits:      0  0  1  0  1  0  0  0  1  1  1  0
-           └──────┘  └──────┘
-           Length=5   Payload=00011
+Carriers:  व  ᠢ  §  ᠢ  น  स  ᠢ  ن  Ꮣ  น  स  §
+Bits:      0  0  1  0  1  0  0  0  1  1  0  1
+           └──────┘  └──────┘  └──┘
+           Length=5   Payload=00011  Padding=01
 ```
 
 **Result:** Payload `00011` = 3 = SCRAMBLE
@@ -130,3 +160,5 @@ See `tools/homophonic_channel.py` for Python encoder/decoder with:
 - `encode_mood(plaintext, flags...)` → mood-tagged text
 - `encode_full(plaintext, symbient, flags...)` → signature + mood
 - `analyze(text)` → diagnostic output
+
+See `tools/stegotext.py` for hidden text: `encode_stegotext(surface, hidden, symbient)` writes the hybrid frame and `decode_stegotext(encoded)` reports `hybrid`, `legacy` or `standard`. In the translator, `encodeStegotextPayload` and `decodeStegotextPayload` do the same; `node cli.mjs read <glyphs>` in `tools/translator` prints every reading of a line.

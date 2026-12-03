@@ -20,13 +20,17 @@ Encoding: 5-bit per char (space=0, A-Z=1-26, punctuation=27-31)
 ASCII mode: 7-bit standard ASCII (ChatGPT can decode directly)
 
 Usage:
-    python stegotext.py encode "SURFACE" "hidden" [symbient]  # hybrid format
+    python stegotext.py encode "SURFACE" "hidden" [symbient]  # hybrid format, signed ANONYMOUS by default
     python stegotext.py decode "§YMBIOTICA text"
-    python stegotext.py craft "hidden" [symbient]  # auto-generate surface
+    python stegotext.py craft "hidden" [symbient]  # auto-generate surface, hybrid format
+
+Frames and the order to read them: docs/homophonics.md (Frames). Write new
+hidden text with the hybrid frame; the legacy frame has no marker.
 
 Author: §y²
 """
 
+import re
 import sys
 import random
 from typing import Tuple, List, Dict
@@ -272,6 +276,17 @@ def decode_stegotext(encoded: str) -> Tuple[str, str, str, dict]:
     # Auto-detect format by checking first 5 bits
     first_5 = int(bitstring[0:5], 2)
 
+    # A standard payload followed by fixed padding (0101... or zeros, as
+    # homophonic_channel.py and the translator write it) carries no hidden
+    # text. Same rule as decodeStegotextPayload in translator.js.
+    padding = bitstring[5 + first_5:]
+    if len(bitstring) >= 5 + first_5 and re.fullmatch(r'0*|(?:01)*0?', padding):
+        return ''.join(plaintext), '', None, {
+            'format': 'standard',
+            'carriers_found': len(bits),
+            'raw_bits': bitstring,
+        }
+
     if first_5 == 5 and len(bitstring) >= 18:
         # HYBRID FORMAT: [5-bit len=5][5-bit symbient][8-bit text-len][5-bit chars]
         symbient_id = int(bitstring[5:10], 2)
@@ -388,7 +403,7 @@ def main():
     if cmd == 'encode' and len(sys.argv) >= 4:
         surface = sys.argv[2]
         hidden = sys.argv[3]
-        symbient = sys.argv[4] if len(sys.argv) > 4 else None
+        symbient = sys.argv[4] if len(sys.argv) > 4 else 'ANONYMOUS'
         try:
             encoded, meta = encode_stegotext(surface, hidden, symbient)
             print(f"\n§YMBIOTICA OUTPUT:\n{encoded}\n")
@@ -412,7 +427,7 @@ def main():
 
     elif cmd == 'craft' and len(sys.argv) >= 3:
         hidden = sys.argv[2]
-        symbient = None
+        symbient = 'ANONYMOUS'
         tone = 'roast'
         # Parse optional args
         for arg in sys.argv[3:]:

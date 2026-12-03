@@ -91,6 +91,19 @@ for line in origins.splitlines():
     if len(cols) == 5 and cols[0] not in ("Original letters", "---") and cols[1] not in page:
         fail(f"website-symbiotica/index.html: Letter origins row {cols[0]} ({cols[1]}) missing")
 
+# Hidden-channel frames: the Frames section of docs/homophonics.md is the source; its table
+# rows, reading order and rules must appear word for word in each copy.
+frames = re.search(r"\n## Frames\n(.*?)\n---", read("docs/homophonics.md"), re.S)
+if not frames:
+    fail("docs/homophonics.md: no ## Frames section")
+else:
+    lines = [l for l in frames.group(1).splitlines() if re.match(r"(\| |- |\d\. |Stegotext characters)", l)]
+    for f in ("website-symbiotica/skill.md", "website-symbiotica/llms.txt"):
+        text = read(f)
+        for line in lines:
+            if line not in text:
+                fail(f"{f}: Frames line differs from docs/homophonics.md: {line[:50]}")
+
 for e in errors:
     print("FAIL", e)
 print(f"{len(errors)} mismatch(es)" if errors else "ok: all copies match their sources")

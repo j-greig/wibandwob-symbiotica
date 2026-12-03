@@ -83,7 +83,7 @@ A:α|B:ბ|C:∄|D:[ድ,Ꮣ]|E:ε|F:ฝั|G:Ꭶ|H:ህ|I:[ᠢ,ι]|J:間|K:間|L:
 
 ## Hidden channel
 
-D, I, N, S and V each have two glyphs. Choosing one or the other writes a bit, so a sentence can carry a short payload (a sender ID, mood flags such as playful/serious or certain/uncertain) without changing how it reads. `tools/homophonic_channel.py` encodes and decodes it; [`docs/homophonics.md`](docs/homophonics.md) gives the spec.
+D, I, N, S and V each have two glyphs. Choosing one or the other writes a bit, so a sentence can carry a short payload (a sender ID, mood flags such as playful/serious or certain/uncertain) without changing how it reads. `tools/homophonic_channel.py` encodes and decodes it, and `tools/stegotext.py` hides a line of text signed with a sender ID; [`docs/homophonics.md`](docs/homophonics.md) gives the spec and the frames a line can carry.
 
 ## Repository
 

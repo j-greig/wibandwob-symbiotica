@@ -12,13 +12,14 @@ The same content appears in several files. Edit the source file first, update ea
 | Letter origins, J and K note | `README.md` | `website-symbiotica/index.html` | no | glyph cells only |
 | External links (repository, paper, essay, study summary, Instagram, Studio Greig) | `README.md` | `website-symbiotica/index.html`, `website-symbiotica/skill.md`, `website-symbiotica/llms.txt` | no | yes |
 | Hidden channel carriers and mood flags | `tools/homophonic_channel.py` | `docs/homophonics.md`, `website-symbiotica/skill.md`, `website-symbiotica/llms.txt`, `README.md`, `website-symbiotica/tools/` (served copy) | yes | no |
+| Hidden-channel frames (standard, short word, hybrid, legacy) and reading order | `docs/homophonics.md` (Frames) | `website-symbiotica/skill.md` and `website-symbiotica/llms.txt` (same table, list and rules), `tools/stegotext.py` and `website-symbiotica/tools/stegotext.py`, `tools/translator/src/translator.ts` | yes | text yes; code by `npm test` in `tools/translator` |
 
 - Check: `uv run tools/check_copies.py` (exits 1 and names each file that differs). Add a check to the script when you add a row.
 - In the "Checked" column, anything other than "yes" needs reading by eye.
 
 ## Translator
 
-Edit `tools/translator/src/`, `index.html` and `style.css`; never edit `website-symbiotica/translator/`, which the build overwrites. In `tools/translator`, run `npm test`: it builds into `website-symbiotica/translator/`, then compares the translator with `tools/homophonic_channel.py`, `tools/stegotext.py` and `strata.json` (needs `uv`). Commit the built files with the source. To encode, decode, read or hide a payload (bits, `--word`, `--id`) from the shell, or round-trip a line through translator.js and `homophonic_channel.py`, run `node cli.mjs --help` in `tools/translator` (`check` exits 1 on any difference). The main page has its own small translator inline in `website-symbiotica/index.html`.
+Edit `tools/translator/src/`, `index.html` and `style.css`; never edit `website-symbiotica/translator/`, which the build overwrites. In `tools/translator`, run `npm test`: it builds into `website-symbiotica/translator/`, then compares the translator with `tools/homophonic_channel.py`, `tools/stegotext.py` and `strata.json` (needs `uv`). Commit the built files with the source. To encode, decode, read or hide a payload (bits, `--word`, `--id`) or signed hidden text (`--text`) from the shell, print every reading of a line (`read`), or round-trip a line through translator.js and `homophonic_channel.py` or `stegotext.py`, run `node cli.mjs --help` in `tools/translator` (`check` exits 1 on any difference). The main page has its own small translator inline in `website-symbiotica/index.html`.
 
 ## Deploy
 

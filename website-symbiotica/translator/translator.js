@@ -159,23 +159,19 @@ export function encodeLatinToSymbiotica(text, options = {}) {
     }
     return result;
 }
-export function encodeLatinToSymbioticaHomophonic(text, payload, paddingMode = "random") {
-    if (!/^[01]*$/.test(payload)) {
-        throw new Error("Payload must be binary string (0s and 1s only).");
-    }
-    if (payload.length > 31) {
-        throw new Error("Payload max 31 bits (5-bit length prefix limit).");
-    }
+// Writes frame bits into the carrier letters of a Latin text, one bit per D, I, N, S or V,
+// and pads the carriers after the frame. Throws when the text holds a carrier glyph already
+// or has fewer carriers than the frame needs ("need N, have M").
+function embedFrame(text, frameBits, paddingMode) {
     // A carrier glyph already present in the text (a typed "§", for example)
     // would be read back as a hidden bit and shift every bit after it.
     const literalCarriers = Array.from(new Set(splitSymbioticaTokens(text).filter((token) => HOMOPHONIC_BITS.has(token))));
     if (literalCarriers.length > 0) {
         throw new Error(`Text already contains carrier glyph ${literalCarriers.join(" ")}, which would be read as hidden bits. Remove it to embed a payload.`);
     }
-    const fullPayload = `${formatBits(payload.length, 5)}${payload}`;
     const carriersTotal = Array.from(text).filter((char) => isLatinCarrier(char)).length;
-    if (fullPayload.length > carriersTotal) {
-        throw new Error(`Insufficient carriers: need ${fullPayload.length}, have ${carriersTotal}.`);
+    if (frameBits.length > carriersTotal) {
+        throw new Error(`Insufficient carriers: need ${frameBits.length}, have ${carriersTotal}.`);
     }
     let carrierIndex = 0;
     const carrierBits = [];
@@ -185,14 +181,14 @@ export function encodeLatinToSymbioticaHomophonic(text, payload, paddingMode = "
         const dual = DUAL_GLYPHS[upper];
         if (dual) {
             let bit;
-            if (carrierIndex < fullPayload.length) {
-                bit = Number(fullPayload[carrierIndex]);
+            if (carrierIndex < frameBits.length) {
+                bit = Number(frameBits[carrierIndex]);
             }
             else if (paddingMode === "random") {
                 bit = Math.round(Math.random());
             }
             else if (paddingMode === "alt") {
-                const extraIndex = carrierIndex - fullPayload.length;
+                const extraIndex = carrierIndex - frameBits.length;
                 bit = extraIndex % 2;
             }
             else {
@@ -210,6 +206,17 @@ export function encodeLatinToSymbioticaHomophonic(text, payload, paddingMode = "
         }
         encodedText += char;
     }
+    return { encodedText, carrierBits, carriersTotal };
+}
+export function encodeLatinToSymbioticaHomophonic(text, payload, paddingMode = "random") {
+    if (!/^[01]*$/.test(payload)) {
+        throw new Error("Payload must be binary string (0s and 1s only).");
+    }
+    if (payload.length > 31) {
+        throw new Error("Payload max 31 bits (5-bit length prefix limit).");
+    }
+    const fullPayload = `${formatBits(payload.length, 5)}${payload}`;
+    const { encodedText, carrierBits, carriersTotal } = embedFrame(text, fullPayload, paddingMode);
     return {
         encodedText,
         carrierBits,
@@ -286,6 +293,73 @@ export function decodeStegotextPayload(text) {
     }
     // Standard format (symbient ID only)
     return { hidden: '', symbient: null, format: 'standard', rawBits };
+}
+const STEGOTEXT_CODES = new Map(Object.entries(STEGOTEXT_CHARS).map(([code, char]) => [char, Number(code)]));
+/** Characters the stegotext frames can carry: space, A-Z and . , ! ? ' (5 bits each). */
+export const STEGOTEXT_CHARSET = Object.values(STEGOTEXT_CHARS).join("");
+/** Registry name for a 5-bit symbient ID (ANONYMOUS, WIB, WOB, SCRAMBLE, WIB_AND_WOB, COLLECTIVE); null for any other value. */
+export function symbientName(bits) {
+    if (!/^[01]{5}$/.test(bits))
+        return null;
+    return SYMBIENT_IDS[parseInt(bits, 2)] ?? null;
+}
+/** 5-bit symbient ID from a registry name or a 5-bit string; throws on anything else. */
+export function symbientBits(symbient) {
+    const s = String(symbient ?? "").trim().toUpperCase().replace(/ /g, "_");
+    if (/^[01]{5}$/.test(s))
+        return s;
+    const hit = Object.entries(SYMBIENT_IDS).find(([, name]) => name === s);
+    if (!hit) {
+        throw new Error(`Unknown symbient ${symbient}. Use ${Object.values(SYMBIENT_IDS).join(", ")} or a 5-bit string such as 00101.`);
+    }
+    return formatBits(Number(hit[0]), 5);
+}
+/**
+ * Hides text in a Latin cover with the hybrid stegotext frame
+ * [00101][5-bit symbient][8-bit text length N][N 5-bit characters], as
+ * tools/stegotext.py encode_stegotext(surface, hidden, symbient) writes it.
+ * Standard decoders read the line as the 5-bit signer; decodeStegotextPayload
+ * reads the signer and the text. Needs 18 + 5N carriers; carriers after the
+ * frame are padded (alt = 0101..., zero, random).
+ */
+export function encodeStegotextPayload(surface, hidden, symbient = "ANONYMOUS", paddingMode = "alt") {
+    const sym = symbientBits(symbient);
+    const chars = Array.from(String(hidden ?? ""));
+    if (chars.length === 0) {
+        throw new Error("Hidden text is empty.");
+    }
+    if (chars.length > 255) {
+        throw new Error(`Hidden text has ${chars.length} characters; the 8-bit length allows 255.`);
+    }
+    const upper = chars.map((c) => c.toUpperCase());
+    const outside = Array.from(new Set(upper.filter((c) => !STEGOTEXT_CODES.has(c))));
+    if (outside.length > 0) {
+        throw new Error(`Hidden text has characters outside space, A-Z and . , ! ? ': ${outside.map((c) => JSON.stringify(c)).join(" ")}`);
+    }
+    const text = upper.join("");
+    const frameBits = formatBits(5, 5) +
+        sym +
+        formatBits(text.length, 8) +
+        upper.map((c) => formatBits(STEGOTEXT_CODES.get(c), 5)).join("");
+    const { encodedText, carrierBits, carriersTotal } = embedFrame(surface, frameBits, paddingMode);
+    const back = decodeStegotextPayload(encodedText);
+    if (back.format !== "hybrid" || back.hidden !== text) {
+        throw new Error("This hidden text would not read back as written (its bits look like padding). Change a character or the cover.");
+    }
+    return {
+        encodedText,
+        carrierBits,
+        metadata: {
+            format: "hybrid",
+            symbient: symbientName(sym) ?? `UNKNOWN_${parseInt(sym, 2)}`,
+            symbientBits: sym,
+            hidden: text,
+            hiddenLength: text.length,
+            carriersNeeded: frameBits.length,
+            carriersTotal,
+            bitsEncoded: frameBits,
+        },
+    };
 }
 /** Reads a payload as 5-bit letters (00001 = A ... 11010 = Z); null when it does not fit. */
 export function payloadAsLetters(payload) {

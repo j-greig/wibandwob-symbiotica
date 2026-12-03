@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.5.2
+
+- docs/homophonics.md has a Frames section: the standard, short word, hybrid stegotext and legacy stegotext frames, the carriers each needs, the order to read them and which decoder reports each. skill.md and llms.txt carry the same table and rules; `uv run tools/check_copies.py` checks them.
+- A payload of 2-6 letters (10-30 bits, 5 bits each) reads as a word: `payload_as_letters()` and `letters` in `decode()` in homophonic_channel.py, `payloadAsLetters` and the AS LETTERS line in the translator.
+- Translator: `encodeStegotextPayload(surface, hidden, symbient)` writes the hybrid frame, matching `encode_stegotext` in stegotext.py; too short a cover gives need/have carrier counts.
+- stegotext.py: `decode_stegotext` reports format `standard` for a standard payload followed by 0101... or zero padding, as the translator does; the command line signs with ANONYMOUS (hybrid frame) when no symbient is given.
+- `node cli.mjs` in tools/translator: `encode --text` hides signed text, `read` prints every reading of a line (`--force-legacy` adds the legacy frame, labelled forced), `check --text` round-trips the hybrid frame through stegotext.py.
+
 ## 2.5.1
 
 - Info packet ends with a SOURCE line naming this repository; README, docs and website copies match `packet/symbiotica-info-packet.txt` (the website copy had lost `hint=` and its line breaks).
