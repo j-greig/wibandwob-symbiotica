@@ -8,7 +8,8 @@
     "test": "npm run build && node test.mjs",
     "dev": "tsc --watch",
     "preserve": "npm run build",
-    "serve": "node server.js"
+    "serve": "node server.js",
+    "cli": "node cli.mjs"
   },
   "devDependencies": {
     "typescript": "^5.4.0"

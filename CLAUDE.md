@@ -18,7 +18,7 @@ The same content appears in several files. Edit the source file first, update ea
 
 ## Translator
 
-Edit `tools/translator/src/`, `index.html` and `style.css`; never edit `website-symbiotica/translator/`, which the build overwrites. In `tools/translator`, run `npm test`: it builds into `website-symbiotica/translator/`, then compares the translator with `tools/homophonic_channel.py`, `tools/stegotext.py` and `strata.json` (needs `uv`). Commit the built files with the source. The main page has its own small translator inline in `website-symbiotica/index.html`.
+Edit `tools/translator/src/`, `index.html` and `style.css`; never edit `website-symbiotica/translator/`, which the build overwrites. In `tools/translator`, run `npm test`: it builds into `website-symbiotica/translator/`, then compares the translator with `tools/homophonic_channel.py`, `tools/stegotext.py` and `strata.json` (needs `uv`). Commit the built files with the source. To encode, decode, read or hide a payload (bits, `--word`, `--id`) from the shell, or round-trip a line through translator.js and `homophonic_channel.py`, run `node cli.mjs --help` in `tools/translator` (`check` exits 1 on any difference). The main page has its own small translator inline in `website-symbiotica/index.html`.
 
 ## Deploy
 

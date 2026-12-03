@@ -61,6 +61,8 @@ MSB-first ordering
 | 11001-11110 | 25-30 | RESERVED_1 through RESERVED_6 |
 | 11111 | 31 | COLLECTIVE |
 
+5 bits is a symbient ID; a payload that is a longer multiple of 5 bits, with every group from 00001 to 11010, can also be read as letters (A = 00001 ... Z = 11010, so 000110000110100 = CAT). `payload_as_letters()` reads a payload this way and `letters_to_payload()` turns a word of up to 6 letters into one; `decode()` adds the reading as `letters`.
+
 ---
 
 ## Mood Flags (5-bit)

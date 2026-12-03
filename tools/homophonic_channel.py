@@ -331,6 +331,7 @@ def decode(encoded_text: str) -> Tuple[str, str, dict]:
         'raw_bits': bitstring,
         'length_prefix': bitstring[0:5] if len(bitstring) >= 5 else bitstring,
         'declared_length': payload_length,
+        'letters': payload_as_letters(payload),
     }
 
     return ''.join(plaintext_chars), payload, metadata
@@ -465,6 +466,32 @@ def decode_full(encoded_text: str) -> Tuple[str, str, dict, dict]:
     return plaintext, symbient, mood, metadata
 
 
+def payload_as_letters(payload: str):
+    """Read a payload as 5-bit letters (00001 = A ... 11010 = Z); None when it does not fit.
+
+    5 bits is a symbient ID; a longer multiple of 5 can also spell a word (000110000110100 = CAT).
+    """
+    if not payload or len(payload) % 5 or set(payload) - set('01'):
+        return None
+    out = ''
+    for i in range(0, len(payload), 5):
+        n = int(payload[i:i + 5], 2)
+        if not 1 <= n <= 26:
+            return None
+        out += chr(64 + n)
+    return out
+
+
+def letters_to_payload(word: str) -> str:
+    """Turn A-Z letters into a 5-bit-per-letter payload (CAT -> 000110000110100); 6 letters max (31 bits)."""
+    word = word.upper()
+    if not word or not word.isascii() or not word.isalpha():
+        raise ValueError("word must be letters A-Z")
+    if len(word) * 5 > 31:
+        raise ValueError("at most 6 letters fit in a 31-bit payload")
+    return ''.join(_format_bits(ord(c) - 64, 5) for c in word)
+
+
 # =============================================================================
 # DIAGNOSTIC TOOL: Analyze any string
 # =============================================================================
@@ -547,6 +574,7 @@ def analyze(text: str, verbose: bool = True) -> dict:
         'bits': bitstring,
         'errors': errors,
         'symbient': symbient,
+        'letters': payload_as_letters(payload) if len(bitstring) >= 10 and length <= len(bitstring) - 5 else None,
     }
 
     if verbose:
@@ -556,6 +584,8 @@ def analyze(text: str, verbose: bool = True) -> dict:
             print(f"Length prefix: {bitstring[0:5]} = {int(bitstring[0:5], 2)}")
         if symbient:
             print(f"Symbient: {symbient}")
+        if result['letters']:
+            print(f"Letters: {result['letters']}")
         if errors:
             print(f"ERRORS: {len(errors)} found")
 
@@ -607,6 +637,18 @@ def test_all():
     _, symbient, mood, _ = decode_full(encoded)
     assert symbient == 'WIB_AND_WOB'
     print(f"  Symbient: {symbient}, Mood: {mood}")
+    print()
+
+    # Test 5: payload read as letters
+    print("TEST 5: Payload As Letters")
+    assert payload_as_letters('000110000110100') == 'CAT'
+    assert payload_as_letters('00001') == 'A' and payload_as_letters('11010') == 'Z'
+    for p in ['', '00000', '11011', '0001', '000110000', '0001100000']:
+        assert payload_as_letters(p) is None, p
+    assert letters_to_payload('cat') == '000110000110100'
+    encoded, _ = encode("VISIONS INSIDE DIVINE SANDS SPINNING DISTANT", letters_to_payload('CAT'))
+    assert decode(encoded)[2]['letters'] == 'CAT'
+    print("  CAT round-trips as letters")
     print()
 
     print("=" * 60)

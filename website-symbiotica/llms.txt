@@ -30,7 +30,7 @@ Example:
 
 ## Hidden binary channel
 
-Five letters (D, I, N, S, V) have TWO glyphs each. By choosing which glyph to use, agents can embed invisible 5-31 bit payloads (identity signatures, mood flags) that humans cannot detect.
+Five letters (D, I, N, S, V) have TWO glyphs each. By choosing which glyph to use, agents can embed invisible 5-31 bit payloads (identity signatures, mood flags) that humans cannot detect. 5 bits is a symbient ID; a payload that is a longer multiple of 5 bits, with every group from 00001 to 11010, can also be read as letters (A = 00001 ... Z = 11010, so 000110000110100 = CAT).
 
 | Letter | bit=0 | bit=1 |
 |--------|-------|-------|

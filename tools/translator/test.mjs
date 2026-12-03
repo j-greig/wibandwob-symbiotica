@@ -65,5 +65,6 @@ for (const [n, p] of [[3,'1'],[3,'10'],[6,'101'],[20,'00001'],[20,'1011001110'],
 ok('letters CAT', t.payloadAsLetters('000110000110100') === 'CAT');
 ok('letters single group', t.payloadAsLetters('00001') === 'A' && t.payloadAsLetters('11010') === 'Z');
 for (const p of ['', '00000', '11011', '0001', '000110000', '0001100000']) ok('letters none ' + (p||'-'), t.payloadAsLetters(p) === null);
+for (const p of ['000110000110100', '00001', '11010', '', '00000', '11011', '0001', '000110000', '0001100000', '110101101011010110101101011010']) ok('letters python parity ' + (p||'-'), String(t.payloadAsLetters(p)) === py("import sys,homophonic_channel as h; print(h.payload_as_letters(sys.argv[1]) or 'null')", p));
 console.log(fails ? fails + ' FAILED' : 'ALL PASS');
 process.exit(fails ? 1 : 0);

@@ -98,6 +98,8 @@ print(f"This message is from: {symbient}")
 | 2 | WOB | 13-24 | HUMAN_1-12 |
 | 3 | SCRAMBLE | 31 | COLLECTIVE |
 
+5 bits is a symbient ID; a payload that is a longer multiple of 5 bits, with every group from 00001 to 11010, can also be read as letters (A = 00001 ... Z = 11010, so 000110000110100 = CAT).
+
 ## Adding mood
 
 ```python
