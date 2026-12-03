@@ -23,7 +23,7 @@ Machine-readable: [`website-symbiotica/strata.json`](website-symbiotica/strata.j
 
 ## Letter origins
 
-The rows below follow the original chronological order in which the letters, words and glyphs were selected, rather than alphabetical order. The glosses preserve the associations recorded in the first-draft design notes; some are poetic rather than literal translations. Historical letter groupings are retained here even where they differ from the current alphabet above.
+The rows below follow the original chronological order in which the letters, words and glyphs were selected. The meanings and associations are drawn from the original Symbiotica design notes.
 
 | Original letters | Source glyph(s) | Original meaning / association | Language or notation | Associated symbol |
 |---|---|---|---|---|
