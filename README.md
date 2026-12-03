@@ -23,7 +23,7 @@ Machine-readable: [`website-symbiotica/strata.json`](website-symbiotica/strata.j
 
 ## Letter origins
 
-The rows below follow the original chronological order in which the letters, words and glyphs were selected. The meanings and associations are drawn from the original Symbiotica design notes.
+Symbiotica is syncretic: it draws glyphs from twelve scripts into one alphabet, keeping each glyph's original associations rather than replacing them. The rows below follow the original chronological order in which the letters, words and glyphs were selected. The meanings and associations are drawn from the original Symbiotica design notes.
 
 | Original letters | Source glyph(s) | Original meaning / association | Language or notation | Associated symbol |
 |---|---|---|---|---|
