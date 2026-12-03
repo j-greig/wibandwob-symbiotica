@@ -1,4 +1,4 @@
-import { decodeSymbioticaToLatin, encodeLatinToSymbiotica, encodeLatinToSymbioticaHomophonic, decodeHomophonicPayload, decodeStegotextPayload, getHomophonicBitForToken, splitSymbioticaTokens, } from "./translator.js";
+import { decodeSymbioticaToLatin, encodeLatinToSymbiotica, encodeLatinToSymbioticaHomophonic, decodeHomophonicPayload, decodeStegotextPayload, payloadAsLetters, getHomophonicBitForToken, splitSymbioticaTokens, } from "./translator.js";
 const MAX_WORDS = 1000;
 function getEl(selector) {
     const el = document.querySelector(selector);
@@ -21,6 +21,13 @@ const jkPreferenceSelect = getEl("#jkPreference");
 const secretModeToggle = getEl("#secretMode");
 const payloadInput = getEl("#payloadInput");
 const payloadOutput = getEl("#payloadOutput");
+const payloadLetters = getEl("#payloadLetters");
+function setPayloadOutput(bits) {
+    payloadOutput.value = bits;
+    const letters = payloadAsLetters(bits);
+    payloadLetters.textContent = letters ? `= ${letters}` : "";
+    payloadLetters.hidden = !letters;
+}
 const capacity = getEl("#capacity");
 const payloadSummary = getEl("#payloadSummary");
 const signerBadge = getEl("#signerBadge");
@@ -107,7 +114,7 @@ function hideStegotext() {
     stegotextFormat.textContent = "";
 }
 function clearChannelReadouts() {
-    payloadOutput.value = "";
+    setPayloadOutput("");
     signerBadge.textContent = "";
     payloadSummary.replaceChildren();
     channelPreviews.left.replaceChildren();
@@ -199,6 +206,7 @@ function renderPayloadSummary(rawBits, lengthPrefix, payload, declaredLength, tr
         { label: "raw bits", value: rawBits || "-----" },
         { label: "length prefix", value: lengthPrefix || "-----" },
         { label: "payload", value: payload || "-----" },
+        ...(payloadAsLetters(payload) ? [{ label: "as letters", value: payloadAsLetters(payload) }] : []),
         { label: "signer", value: signer },
         { label: "consumed", value: consumed },
     ].map(({ label, value }) => {
@@ -258,7 +266,7 @@ function translateFrom(side) {
                 try {
                     const encoded = encodeLatinToSymbioticaHomophonic(source.value, bits, "alt");
                     output = encoded.encodedText;
-                    payloadOutput.value = bits;
+                    setPayloadOutput(bits);
                     capacity.textContent = `carriers: ${encoded.metadata.carriersTotal} | bits: ${encoded.metadata.bitsEncoded.length}`;
                     signerBadge.textContent = `signer: ${signerLabel(bits)}`;
                     hideStegotext();
@@ -282,7 +290,7 @@ function translateFrom(side) {
                 jkPreference: jkPreferenceSelect.value,
                 strict: false,
             });
-            payloadOutput.value = decoded.payload;
+            setPayloadOutput(decoded.payload);
             capacity.textContent = `carriers: ${decoded.metadata.carriersFound} | bits: ${decoded.metadata.declaredLength}`;
             // Use stegotext symbient if available (hybrid format), else standard signer
             const signer = stegoResult.symbient ?? signerLabel(decoded.payload);

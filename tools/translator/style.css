@@ -713,6 +713,17 @@ body[data-secret="on"] .signer-badge {
   display: inline-flex;
 }
 
+.payload-letters {
+  font-family: "SFMono-Regular", "Menlo", "Monaco", "Courier New", monospace;
+  font-size: 0.9rem;
+  color: var(--accent);
+  letter-spacing: 0.06em;
+}
+
+.payload-letters[hidden] {
+  display: none;
+}
+
 .payload-row {
   display: flex;
   justify-content: space-between;

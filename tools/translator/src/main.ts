@@ -4,6 +4,7 @@ import {
   encodeLatinToSymbioticaHomophonic,
   decodeHomophonicPayload,
   decodeStegotextPayload,
+  payloadAsLetters,
   getHomophonicBitForToken,
   splitSymbioticaTokens,
   type JkPreference,
@@ -38,6 +39,14 @@ const jkPreferenceSelect = getEl<HTMLSelectElement>("#jkPreference");
 const secretModeToggle = getEl<HTMLInputElement>("#secretMode");
 const payloadInput = getEl<HTMLInputElement>("#payloadInput");
 const payloadOutput = getEl<HTMLInputElement>("#payloadOutput");
+const payloadLetters = getEl<HTMLSpanElement>("#payloadLetters");
+
+function setPayloadOutput(bits: string): void {
+  payloadOutput.value = bits;
+  const letters = payloadAsLetters(bits);
+  payloadLetters.textContent = letters ? `= ${letters}` : "";
+  payloadLetters.hidden = !letters;
+}
 const capacity = getEl<HTMLDivElement>("#capacity");
 const payloadSummary = getEl<HTMLDivElement>("#payloadSummary");
 const signerBadge = getEl<HTMLDivElement>("#signerBadge");
@@ -145,7 +154,7 @@ function hideStegotext(): void {
 }
 
 function clearChannelReadouts(): void {
-  payloadOutput.value = "";
+  setPayloadOutput("");
   signerBadge.textContent = "";
   payloadSummary.replaceChildren();
   channelPreviews.left.replaceChildren();
@@ -266,6 +275,7 @@ function renderPayloadSummary(
     { label: "raw bits", value: rawBits || "-----" },
     { label: "length prefix", value: lengthPrefix || "-----" },
     { label: "payload", value: payload || "-----" },
+    ...(payloadAsLetters(payload) ? [{ label: "as letters", value: payloadAsLetters(payload) as string }] : []),
     { label: "signer", value: signer },
     { label: "consumed", value: consumed },
   ].map(({ label, value }) => {
@@ -346,7 +356,7 @@ function translateFrom(side: Side): void {
           "alt",
         );
         output = encoded.encodedText;
-        payloadOutput.value = bits;
+        setPayloadOutput(bits);
         capacity.textContent = `carriers: ${encoded.metadata.carriersTotal} | bits: ${encoded.metadata.bitsEncoded.length}`;
         signerBadge.textContent = `signer: ${signerLabel(bits)}`;
         hideStegotext();
@@ -381,7 +391,7 @@ function translateFrom(side: Side): void {
         jkPreference: jkPreferenceSelect.value as JkPreference,
         strict: false,
       });
-      payloadOutput.value = decoded.payload;
+      setPayloadOutput(decoded.payload);
       capacity.textContent = `carriers: ${decoded.metadata.carriersFound} | bits: ${decoded.metadata.declaredLength}`;
 
       // Use stegotext symbient if available (hybrid format), else standard signer

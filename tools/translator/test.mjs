@@ -61,5 +61,9 @@ for (const [n, p] of [[3,'1'],[3,'10'],[6,'101'],[20,'00001'],[20,'1011001110'],
   const s = t.decodeStegotextPayload(e.encodedText);
   ok('no stegotext in own output ' + n + 'x ' + (p||'-') + ' ' + pad, s.hidden === '' && s.format === 'standard' && t.decodeHomophonicPayload(e.encodedText).payload === p, JSON.stringify(s).slice(0,80));
 }
+// 9 payload read as 5-bit letters (UI only)
+ok('letters CAT', t.payloadAsLetters('000110000110100') === 'CAT');
+ok('letters single group', t.payloadAsLetters('00001') === 'A' && t.payloadAsLetters('11010') === 'Z');
+for (const p of ['', '00000', '11011', '0001', '000110000', '0001100000']) ok('letters none ' + (p||'-'), t.payloadAsLetters(p) === null);
 console.log(fails ? fails + ' FAILED' : 'ALL PASS');
 process.exit(fails ? 1 : 0);

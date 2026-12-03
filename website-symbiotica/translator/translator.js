@@ -287,6 +287,19 @@ export function decodeStegotextPayload(text) {
     // Standard format (symbient ID only)
     return { hidden: '', symbient: null, format: 'standard', rawBits };
 }
+/** Reads a payload as 5-bit letters (00001 = A ... 11010 = Z); null when it does not fit. */
+export function payloadAsLetters(payload) {
+    if (!payload || payload.length % 5 !== 0 || !/^[01]+$/.test(payload))
+        return null;
+    let out = "";
+    for (let i = 0; i < payload.length; i += 5) {
+        const n = parseInt(payload.slice(i, i + 5), 2);
+        if (n < 1 || n > 26)
+            return null;
+        out += String.fromCharCode(64 + n);
+    }
+    return out;
+}
 export function decodeHomophonicPayload(text) {
     const carrierBits = extractCarrierBits(text);
     const rawBits = carrierBits.join("");
