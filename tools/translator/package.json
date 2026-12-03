@@ -1,10 +1,11 @@
 {
   "name": "symbiotica-translator",
-  "version": "2.5.0",
+  "version": "2.5.1",
   "private": true,
   "type": "module",
   "scripts": {
     "build": "tsc && node build-static.js",
+    "test": "npm run build && node test.mjs",
     "dev": "tsc --watch",
     "preserve": "npm run build",
     "serve": "node server.js"

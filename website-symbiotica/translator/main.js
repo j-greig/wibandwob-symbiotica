@@ -94,16 +94,28 @@ function setSecretMode(enabled) {
     payloadOutput.disabled = !enabled;
     if (!enabled) {
         hasPayloadIntent = false;
-        payloadOutput.value = "";
         capacity.textContent = "carriers: 0 | bits: 0";
-        signerBadge.textContent = "";
-        payloadSummary.replaceChildren();
-        channelPreviews.left.replaceChildren();
-        channelPreviews.right.replaceChildren();
-        stegotextResults.hidden = true;
-        stegotextHidden.textContent = "";
-        stegotextFormat.textContent = "";
+        clearChannelReadouts();
     }
+}
+function symbioticaSide() {
+    return leftLang === "symbiotica" ? "left" : "right";
+}
+function hideStegotext() {
+    stegotextResults.hidden = true;
+    stegotextHidden.textContent = "";
+    stegotextFormat.textContent = "";
+}
+function clearChannelReadouts() {
+    payloadOutput.value = "";
+    signerBadge.textContent = "";
+    payloadSummary.replaceChildren();
+    channelPreviews.left.replaceChildren();
+    channelPreviews.right.replaceChildren();
+    hideStegotext();
+}
+function countCarriers(symbiotica) {
+    return splitSymbioticaTokens(symbiotica).filter((token) => getHomophonicBitForToken(token) !== undefined).length;
 }
 function normalizePayload(raw) {
     const cleaned = raw.replace(/\s+/g, "");
@@ -119,7 +131,11 @@ function buildSymbioticaPreviewTokens(text) {
         return { glyph: token, bit };
     });
 }
-function renderChannelPreview(container, tokens, endIndex, declaredLength) {
+function renderChannelPreview(tokens, endIndex, declaredLength) {
+    // Draw under the pane that holds the Symbiotica text, whichever side that is.
+    const side = symbioticaSide();
+    const container = channelPreviews[side];
+    channelPreviews[side === "left" ? "right" : "left"].replaceChildren();
     let carrierIndex = 0;
     const cells = tokens.map(({ glyph, bit }) => {
         const cell = document.createElement("span");
@@ -171,7 +187,7 @@ function signerLabel(payload) {
 }
 function renderPayloadSummary(rawBits, lengthPrefix, payload, declaredLength, truncated, noteText) {
     const signer = signerLabel(payload);
-    const consumed = lengthPrefix ? `${5 + declaredLength} bits` : "0 bits";
+    const consumed = lengthPrefix.length === 5 ? `${5 + declaredLength} bits` : "0 bits";
     const legend = document.createElement("div");
     legend.className = "payload-legend";
     legend.innerHTML = `
@@ -228,17 +244,15 @@ function translateFrom(side) {
             setStatus("Payload accepts only 0 or 1. Invalid characters removed.", "error", 1800);
         }
         if (sourceLang === "english") {
+            // No payload, or a payload that cannot be embedded: show the plain
+            // encoding with empty readouts, never the previous result.
+            const showPlain = () => {
+                output = encodeLatinToSymbiotica(source.value);
+                clearChannelReadouts();
+                capacity.textContent = `carriers: ${countCarriers(output)} | bits: 0`;
+            };
             if (!hasPayloadIntent) {
-                payloadOutput.value = "";
-                capacity.textContent = "carriers: 0 | bits: 0";
-                signerBadge.textContent = "";
-                payloadSummary.replaceChildren();
-                channelPreviews.left.replaceChildren();
-                channelPreviews.right.replaceChildren();
-                output = encodeLatinToSymbiotica(source.value, {
-                    preserveOperators: true,
-                });
-                setStatus(null);
+                showPlain();
             }
             else {
                 try {
@@ -247,15 +261,16 @@ function translateFrom(side) {
                     payloadOutput.value = bits;
                     capacity.textContent = `carriers: ${encoded.metadata.carriersTotal} | bits: ${encoded.metadata.bitsEncoded.length}`;
                     signerBadge.textContent = `signer: ${signerLabel(bits)}`;
-                    renderChannelPreview(channelPreviews.right, buildSymbioticaPreviewTokens(output), encoded.metadata.bitsEncoded.length > 0
+                    hideStegotext();
+                    renderChannelPreview(buildSymbioticaPreviewTokens(output), encoded.metadata.bitsEncoded.length > 0
                         ? encoded.metadata.bitsEncoded.length - 1
                         : undefined, bits.length);
                     renderPayloadSummary(encoded.metadata.bitsEncoded, encoded.metadata.bitsEncoded.slice(0, 5), bits, bits.length, false, "padding uses 010101 after payload.");
                 }
                 catch (err) {
                     const message = err instanceof Error ? err.message : "Secret channel failed.";
-                    setStatus(message, "error");
-                    return;
+                    showPlain();
+                    setStatus(`${message} Shown without a payload.`, "error");
                 }
             }
         }
@@ -282,23 +297,23 @@ function translateFrom(side) {
                 stegotextFormat.textContent = stegoResult.format;
             }
             else {
-                stegotextResults.hidden = true;
-                stegotextHidden.textContent = "";
-                stegotextFormat.textContent = "";
+                hideStegotext();
             }
-            renderChannelPreview(channelPreviews.right, buildSymbioticaPreviewTokens(source.value), decoded.metadata.truncated
+            renderChannelPreview(buildSymbioticaPreviewTokens(source.value), decoded.metadata.truncated
                 ? undefined
                 : decoded.metadata.declaredLength > 0
                     ? 5 + decoded.metadata.declaredLength - 1
                     : 4, decoded.metadata.declaredLength);
             renderPayloadSummary(decoded.metadata.rawBits, decoded.metadata.lengthPrefix, decoded.payload, decoded.metadata.declaredLength, decoded.metadata.truncated, stegoResult.hidden
                 ? `stegotext: ${stegoResult.format} format detected.`
-                : "payload ends after length prefix plus declared length.");
+                : decoded.metadata.rawBits.length < 5
+                    ? "fewer than 5 carrier glyphs: no length prefix, no payload."
+                    : "payload ends after length prefix plus declared length.");
         }
     }
     else {
         if (sourceLang === "english") {
-            output = encodeLatinToSymbiotica(source.value, { preserveOperators: true });
+            output = encodeLatinToSymbiotica(source.value);
         }
         else {
             const operatorMode = operatorModeSelect.value;
@@ -329,8 +344,10 @@ swapButton.addEventListener("click", () => {
     leftText.value = rightText.value;
     rightText.value = leftValue;
     updateLabels();
-    lastEdited = "left";
-    translateFrom("left");
+    // The text the user typed moved to the other pane. Translate from it, so
+    // it stays as typed and only the derived pane is rewritten.
+    lastEdited = lastEdited === "left" ? "right" : "left";
+    translateFrom(lastEdited);
 });
 operatorModeSelect.addEventListener("change", () => {
     translateFrom(lastEdited);
@@ -343,6 +360,12 @@ secretModeToggle.addEventListener("change", () => {
     translateFrom(lastEdited);
 });
 payloadInput.addEventListener("input", () => {
+    // A payload is embedded while encoding, so encode from the English pane
+    // even if the Symbiotica pane was edited last.
+    const englishText = leftLang === "english" ? leftText : rightText;
+    if (normalizePayload(payloadInput.value).bits && englishText.value.trim()) {
+        lastEdited = leftLang === "english" ? "left" : "right";
+    }
     translateFrom(lastEdited);
 });
 async function copyToClipboard(side) {

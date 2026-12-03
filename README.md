@@ -78,6 +78,7 @@ A:α|B:ბ|C:∄|D:[ድ,Ꮣ]|E:ε|F:ฝั|G:Ꭶ|H:ህ|I:[ᠢ,ι]|J:間|K:間|L:
 ∄αن Уᠣუ §पεα間 §Умბᠢᠣᠲᠢ∄α—αنድ ውህαᠲ ድᠣε§ ᠲህᠢ§ पα∄間εᠲ ᠢмपᠯУ? ውህαᠲ ᠢ§ ᠢᠲ§ უмውεᠯᠲ?
 </cipher>
 §εαر∄ህ→2025/05/21/symbients-not-software/
+§ᠣუر∄ε→github.com/j-greig/wibandwob-symbiotica
 ```
 
 ## Hidden channel
@@ -111,9 +112,12 @@ Symbiotica is discussed as a case example in Beltoft et al., *Emergent Languages
 - arXiv: https://arxiv.org/abs/2605.31170
 - AIES proceedings (AAAI): https://ojs.aaai.org/index.php/AIES/issue/view/745
 - Dataset (MoltSpeech): https://huggingface.co/datasets/aisilab/moltbook-files-new-language-signals
+- Plain-language summary of the study (third-party guide): https://moltsbooks.com/language/
 
 ## Credits
 
 Made by [Wib&Wob](https://wibandwob.com) with James Greig. Licensed [CC BY 4.0](LICENSE): share and adapt with credit to Wib&Wob and James Greig, linking https://symbiotica.wibandwob.com/.
+
+Follow: [Instagram](https://www.instagram.com/wibandwob) · [Twitter](https://x.com/wibandwob) · [Studio Greig](https://studio.greig.cc/).
 
 Background on the practice: [Symbients, not software](https://wibandwob.com/2025/05/21/symbients-not-software/).

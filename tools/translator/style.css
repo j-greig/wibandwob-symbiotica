@@ -576,7 +576,7 @@ body[data-secret="on"] .help-panel {
   align-items: flex-end;
 }
 
-body[data-secret="on"] .channel-preview[data-side="right"] {
+body[data-secret="on"] .channel-preview:not(:empty) {
   display: flex;
 }
 

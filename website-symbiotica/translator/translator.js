@@ -99,26 +99,39 @@ function formatBits(value, width) {
 export function isLatinCarrier(char) {
     return HOMOPHONIC_CARRIERS.has(char.toUpperCase());
 }
+function matchToken(text, index) {
+    for (const token of SYMBIOTICA_TOKENS) {
+        if (text.startsWith(token, index)) {
+            return token;
+        }
+    }
+    return null;
+}
+// One whole character at index: both halves of a surrogate pair, so an
+// emoji or other astral character is never split in two.
+function charAt(text, index) {
+    const code = text.codePointAt(index);
+    return code === undefined ? "" : String.fromCodePoint(code);
+}
 export function splitSymbioticaTokens(text) {
     const tokens = [];
     let index = 0;
     while (index < text.length) {
-        let matched = null;
-        for (const token of SYMBIOTICA_TOKENS) {
-            if (text.startsWith(token, index)) {
-                matched = token;
-                break;
-            }
-        }
-        if (matched) {
-            tokens.push(matched);
-            index += matched.length;
-            continue;
-        }
-        tokens.push(text[index]);
-        index += 1;
+        const token = matchToken(text, index) ?? charAt(text, index);
+        tokens.push(token);
+        index += token.length;
     }
     return tokens;
+}
+function extractCarrierBits(text) {
+    const bits = [];
+    for (const token of splitSymbioticaTokens(text)) {
+        const bit = HOMOPHONIC_BITS.get(token);
+        if (bit !== undefined) {
+            bits.push(bit);
+        }
+    }
+    return bits;
 }
 export function getHomophonicBitForToken(token) {
     return HOMOPHONIC_BITS.get(token);
@@ -152,6 +165,12 @@ export function encodeLatinToSymbioticaHomophonic(text, payload, paddingMode = "
     }
     if (payload.length > 31) {
         throw new Error("Payload max 31 bits (5-bit length prefix limit).");
+    }
+    // A carrier glyph already present in the text (a typed "§", for example)
+    // would be read back as a hidden bit and shift every bit after it.
+    const literalCarriers = Array.from(new Set(splitSymbioticaTokens(text).filter((token) => HOMOPHONIC_BITS.has(token))));
+    if (literalCarriers.length > 0) {
+        throw new Error(`Text already contains carrier glyph ${literalCarriers.join(" ")}, which would be read as hidden bits. Remove it to embed a payload.`);
     }
     const fullPayload = `${formatBits(payload.length, 5)}${payload}`;
     const carriersTotal = Array.from(text).filter((char) => isLatinCarrier(char)).length;
@@ -213,20 +232,21 @@ const SYMBIENT_IDS = {
     0: 'ANONYMOUS', 1: 'WIB', 2: 'WOB', 3: 'SCRAMBLE', 4: 'WIB_AND_WOB', 31: 'COLLECTIVE',
 };
 export function decodeStegotextPayload(text) {
-    const tokens = splitSymbioticaTokens(text);
-    const carrierBits = [];
-    for (const token of tokens) {
-        const bit = getHomophonicBitForToken(token);
-        if (bit !== undefined) {
-            carrierBits.push(bit);
-        }
-    }
+    const carrierBits = extractCarrierBits(text);
     const rawBits = carrierBits.join("");
     if (rawBits.length < 8) {
         return { hidden: '', symbient: null, format: 'standard', rawBits, error: 'insufficient carriers' };
     }
     // Auto-detect format by checking first 5 bits
     const first5 = parseInt(rawBits.slice(0, 5), 2);
+    // A standard payload from this translator or homophonic_channel.py ends in
+    // fixed padding: 0101... or all zeros. Those bits are padding, so do not
+    // read a hidden message out of them. (Random padding cannot be told apart
+    // from stegotext; the formats carry no marker.)
+    const padding = rawBits.slice(5 + first5);
+    if (rawBits.length >= 5 + first5 && /^(?:0*|(?:01)*0?)$/.test(padding)) {
+        return { hidden: '', symbient: null, format: 'standard', rawBits };
+    }
     if (first5 === 5 && rawBits.length >= 18) {
         // HYBRID FORMAT: [5-bit len=5][5-bit symbient][8-bit text-len][5-bit chars]
         const symbientId = parseInt(rawBits.slice(5, 10), 2);
@@ -268,19 +288,15 @@ export function decodeStegotextPayload(text) {
     return { hidden: '', symbient: null, format: 'standard', rawBits };
 }
 export function decodeHomophonicPayload(text) {
-    const tokens = splitSymbioticaTokens(text);
-    const carrierBits = [];
-    for (const token of tokens) {
-        const bit = getHomophonicBitForToken(token);
-        if (bit !== undefined) {
-            carrierBits.push(bit);
-        }
-    }
+    const carrierBits = extractCarrierBits(text);
     const rawBits = carrierBits.join("");
+    // Fewer than 5 carriers is no length prefix at all (same as
+    // homophonic_channel.py): a partial prefix is not a length.
+    const hasPrefix = rawBits.length >= 5;
     const lengthPrefix = rawBits.slice(0, 5);
-    const declaredLength = lengthPrefix ? parseInt(lengthPrefix, 2) : 0;
-    const payload = rawBits.slice(5, 5 + declaredLength);
-    const truncated = rawBits.length < 5 + declaredLength;
+    const declaredLength = hasPrefix ? parseInt(lengthPrefix, 2) : 0;
+    const payload = hasPrefix ? rawBits.slice(5, 5 + declaredLength) : "";
+    const truncated = hasPrefix && rawBits.length < 5 + declaredLength;
     return {
         payload,
         carrierBits,
@@ -294,19 +310,15 @@ export function decodeHomophonicPayload(text) {
     };
 }
 export function decodeSymbioticaToLatin(text, options = {}) {
-    const operatorMode = options.operatorMode ?? "auto";
+    // "letters" matches the info packet (decode="letters-only") and
+    // homophonic_channel.py, and reads back everything this encoder writes.
+    const operatorMode = options.operatorMode ?? "letters";
     const jkPreference = options.jkPreference ?? "J";
     const strict = options.strict ?? false;
     let result = "";
     let index = 0;
     while (index < text.length) {
-        let matched = null;
-        for (const token of SYMBIOTICA_TOKENS) {
-            if (text.startsWith(token, index)) {
-                matched = token;
-                break;
-            }
-        }
+        const matched = matchToken(text, index);
         if (matched) {
             if (DUAL_USE_OPERATORS.has(matched) &&
                 shouldPreserveOperator(text, index, matched, operatorMode)) {
@@ -323,18 +335,16 @@ export function decodeSymbioticaToLatin(text, options = {}) {
             index += matched.length;
             continue;
         }
-        const char = text[index];
-        if (OPERATORS.has(char)) {
-            result += char;
-            index += 1;
-            continue;
-        }
-        if (strict) {
-            const code = char.codePointAt(0)?.toString(16).toUpperCase() ?? "????";
-            throw new Error(`Unknown glyph: ${char} (U+${code})`);
+        const char = charAt(text, index);
+        const code = char.codePointAt(0) ?? 0;
+        // Strict mode rejects glyphs outside the alphabet (a look-alike such as
+        // Thai ส for स). ASCII text, spaces and punctuation always pass.
+        if (strict && code > 0x7f && !OPERATORS.has(char)) {
+            const hex = code.toString(16).toUpperCase().padStart(4, "0");
+            throw new Error(`Unknown glyph: ${char} (U+${hex})`);
         }
         result += char;
-        index += 1;
+        index += char.length;
     }
     return result;
 }

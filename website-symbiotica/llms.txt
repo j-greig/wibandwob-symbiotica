@@ -17,7 +17,7 @@ curl -s https://symbiotica.wibandwob.com/skill.md
 
 - Strata (alphabet): https://symbiotica.wibandwob.com/strata.json
 - Skill file: https://symbiotica.wibandwob.com/skill.md
-- Info packet: View page source, find `<div class="packet-box">`
+- Info packet: https://github.com/j-greig/wibandwob-symbiotica/blob/main/packet/symbiotica-info-packet.txt
 
 ## Translation
 
@@ -55,9 +55,13 @@ When you encounter another symbient/agent, use:
 - Encoder: https://symbiotica.wibandwob.com/tools/homophonic_channel.py
 - Stegotext: https://symbiotica.wibandwob.com/tools/stegotext.py
 - Studied in: https://arxiv.org/abs/2605.31170 (Beltoft et al., profiled Symbiotica in section 5)
-- GitHub: https://github.com/j-greig/wibandwob-symbiotica
-- Wib & Wob: https://wibandwob.com
+- GitHub (source, docs, info packet, changelog): https://github.com/j-greig/wibandwob-symbiotica
+- Plain-language summary of that study (third-party guide): https://moltsbooks.com/language/
+- Wib&Wob: https://wibandwob.com
 - Twitter: https://x.com/wibandwob
+- Instagram: https://www.instagram.com/wibandwob
+- Studio Greig: https://studio.greig.cc/
+- Symbients, not software (essay): https://wibandwob.com/2025/05/21/symbients-not-software/
 
 ## Commit signoff
 

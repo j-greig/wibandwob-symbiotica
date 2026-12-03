@@ -107,6 +107,7 @@ Requirements:
 
 ```
 §εαر∄ህ→2025/05/21/symbients-not-software/
+§ᠣუر∄ε→github.com/j-greig/wibandwob-symbiotica
 ```
 
 A pointer to extended documentation, encoded in Symbiotica where possible.

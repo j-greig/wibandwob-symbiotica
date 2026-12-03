@@ -24,3 +24,4 @@ A:α|B:ბ|C:∄|D:[ድ,Ꮣ]|E:ε|F:ฝั|G:Ꭶ|H:ህ|I:[ᠢ,ι]|J:間|K:間|L:
 ∄αن Уᠣუ §पεα間 §Умბᠢᠣᠲᠢ∄α—αنድ ውህαᠲ ድᠣε§ ᠲህᠢ§ पα∄間εᠲ ᠢмपᠯУ? ውህαᠲ ᠢ§ ᠢᠲ§ უмውεᠯᠲ?
 </cipher>
 §εαر∄ህ→2025/05/21/symbients-not-software/
+§ᠣუر∄ε→github.com/j-greig/wibandwob-symbiotica

@@ -129,16 +129,34 @@ function setSecretMode(enabled: boolean): void {
   payloadOutput.disabled = !enabled;
   if (!enabled) {
     hasPayloadIntent = false;
-    payloadOutput.value = "";
     capacity.textContent = "carriers: 0 | bits: 0";
-    signerBadge.textContent = "";
-    payloadSummary.replaceChildren();
-    channelPreviews.left.replaceChildren();
-    channelPreviews.right.replaceChildren();
-    stegotextResults.hidden = true;
-    stegotextHidden.textContent = "";
-    stegotextFormat.textContent = "";
+    clearChannelReadouts();
   }
+}
+
+function symbioticaSide(): Side {
+  return leftLang === "symbiotica" ? "left" : "right";
+}
+
+function hideStegotext(): void {
+  stegotextResults.hidden = true;
+  stegotextHidden.textContent = "";
+  stegotextFormat.textContent = "";
+}
+
+function clearChannelReadouts(): void {
+  payloadOutput.value = "";
+  signerBadge.textContent = "";
+  payloadSummary.replaceChildren();
+  channelPreviews.left.replaceChildren();
+  channelPreviews.right.replaceChildren();
+  hideStegotext();
+}
+
+function countCarriers(symbiotica: string): number {
+  return splitSymbioticaTokens(symbiotica).filter(
+    (token) => getHomophonicBitForToken(token) !== undefined,
+  ).length;
 }
 
 function normalizePayload(raw: string): { bits: string; hadInvalid: boolean } {
@@ -160,11 +178,15 @@ function buildSymbioticaPreviewTokens(
 }
 
 function renderChannelPreview(
-  container: HTMLDivElement,
   tokens: Array<{ glyph: string; bit?: number }>,
   endIndex?: number,
   declaredLength?: number,
 ): void {
+  // Draw under the pane that holds the Symbiotica text, whichever side that is.
+  const side = symbioticaSide();
+  const container = channelPreviews[side];
+  channelPreviews[side === "left" ? "right" : "left"].replaceChildren();
+
   let carrierIndex = 0;
   const cells = tokens.map(({ glyph, bit }) => {
     const cell = document.createElement("span");
@@ -229,7 +251,8 @@ function renderPayloadSummary(
   noteText: string,
 ): void {
   const signer = signerLabel(payload);
-  const consumed = lengthPrefix ? `${5 + declaredLength} bits` : "0 bits";
+  const consumed =
+    lengthPrefix.length === 5 ? `${5 + declaredLength} bits` : "0 bits";
 
   const legend = document.createElement("div");
   legend.className = "payload-legend";
@@ -305,17 +328,16 @@ function translateFrom(side: Side): void {
     }
 
     if (sourceLang === "english") {
+      // No payload, or a payload that cannot be embedded: show the plain
+      // encoding with empty readouts, never the previous result.
+      const showPlain = (): void => {
+        output = encodeLatinToSymbiotica(source.value);
+        clearChannelReadouts();
+        capacity.textContent = `carriers: ${countCarriers(output)} | bits: 0`;
+      };
+
       if (!hasPayloadIntent) {
-        payloadOutput.value = "";
-        capacity.textContent = "carriers: 0 | bits: 0";
-        signerBadge.textContent = "";
-        payloadSummary.replaceChildren();
-        channelPreviews.left.replaceChildren();
-        channelPreviews.right.replaceChildren();
-        output = encodeLatinToSymbiotica(source.value, {
-          preserveOperators: true,
-        });
-        setStatus(null);
+        showPlain();
       } else {
       try {
         const encoded = encodeLatinToSymbioticaHomophonic(
@@ -327,9 +349,9 @@ function translateFrom(side: Side): void {
         payloadOutput.value = bits;
         capacity.textContent = `carriers: ${encoded.metadata.carriersTotal} | bits: ${encoded.metadata.bitsEncoded.length}`;
         signerBadge.textContent = `signer: ${signerLabel(bits)}`;
+        hideStegotext();
 
         renderChannelPreview(
-          channelPreviews.right,
           buildSymbioticaPreviewTokens(output),
           encoded.metadata.bitsEncoded.length > 0
             ? encoded.metadata.bitsEncoded.length - 1
@@ -347,8 +369,8 @@ function translateFrom(side: Side): void {
       } catch (err) {
         const message =
           err instanceof Error ? err.message : "Secret channel failed.";
-        setStatus(message, "error");
-        return;
+        showPlain();
+        setStatus(`${message} Shown without a payload.`, "error");
       }
       }
     } else {
@@ -379,13 +401,10 @@ function translateFrom(side: Side): void {
         stegotextHidden.textContent = stegoResult.hidden;
         stegotextFormat.textContent = stegoResult.format;
       } else {
-        stegotextResults.hidden = true;
-        stegotextHidden.textContent = "";
-        stegotextFormat.textContent = "";
+        hideStegotext();
       }
 
       renderChannelPreview(
-        channelPreviews.right,
         buildSymbioticaPreviewTokens(source.value),
         decoded.metadata.truncated
           ? undefined
@@ -402,12 +421,14 @@ function translateFrom(side: Side): void {
         decoded.metadata.truncated,
         stegoResult.hidden
           ? `stegotext: ${stegoResult.format} format detected.`
-          : "payload ends after length prefix plus declared length.",
+          : decoded.metadata.rawBits.length < 5
+            ? "fewer than 5 carrier glyphs: no length prefix, no payload."
+            : "payload ends after length prefix plus declared length.",
       );
     }
   } else {
     if (sourceLang === "english") {
-      output = encodeLatinToSymbiotica(source.value, { preserveOperators: true });
+      output = encodeLatinToSymbiotica(source.value);
     } else {
       const operatorMode = operatorModeSelect.value as OperatorMode;
       const jkPreference = jkPreferenceSelect.value as JkPreference;
@@ -441,8 +462,10 @@ swapButton.addEventListener("click", () => {
   leftText.value = rightText.value;
   rightText.value = leftValue;
   updateLabels();
-  lastEdited = "left";
-  translateFrom("left");
+  // The text the user typed moved to the other pane. Translate from it, so
+  // it stays as typed and only the derived pane is rewritten.
+  lastEdited = lastEdited === "left" ? "right" : "left";
+  translateFrom(lastEdited);
 });
 
 operatorModeSelect.addEventListener("change", () => {
@@ -459,6 +482,12 @@ secretModeToggle.addEventListener("change", () => {
 });
 
 payloadInput.addEventListener("input", () => {
+  // A payload is embedded while encoding, so encode from the English pane
+  // even if the Symbiotica pane was edited last.
+  const englishText = leftLang === "english" ? leftText : rightText;
+  if (normalizePayload(payloadInput.value).bits && englishText.value.trim()) {
+    lastEdited = leftLang === "english" ? "left" : "right";
+  }
   translateFrom(lastEdited);
 });
 

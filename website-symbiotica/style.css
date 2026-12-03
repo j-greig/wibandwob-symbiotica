@@ -805,3 +805,150 @@ body::before {
   transform: translateX(-50%) translateY(0);
   opacity: 1;
 }
+
+/* Letter origins */
+.origins-section {
+  margin-bottom: 32px;
+}
+
+.origins-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--panel);
+}
+
+.origins {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.92rem;
+}
+
+.origins th,
+.origins td {
+  padding: 8px 12px;
+  text-align: left;
+  vertical-align: middle;
+  border-bottom: 1px solid var(--line);
+}
+
+.origins tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.origins th {
+  font-family: var(--font-display);
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+}
+
+.origins td:first-child {
+  font-family: var(--font-display);
+  letter-spacing: 0.06em;
+}
+
+.origins .og {
+  font-size: 1.5rem;
+  white-space: nowrap;
+  color: var(--accent);
+}
+
+.origins-sub {
+  font-family: var(--font-display);
+  font-size: 0.9rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+  margin: 24px 0 8px;
+}
+
+.origins-text {
+  margin: 0 0 12px;
+  line-height: 1.55;
+}
+
+.origins-text a {
+  color: var(--accent);
+}
+
+/* Link cards: description and address under the title */
+.link-desc {
+  display: block;
+  margin-top: 6px;
+  font-family: var(--font-body);
+  font-size: 0.82rem;
+  line-height: 1.35;
+  color: var(--muted);
+}
+
+.link-url {
+  display: block;
+  margin-top: 4px;
+  font-size: 0.72rem;
+  color: var(--accent);
+  overflow-wrap: anywhere;
+}
+
+.links-note {
+  margin: -16px 0 32px;
+  font-size: 0.85rem;
+  color: var(--muted);
+  text-align: center;
+}
+
+.links-note a {
+  color: var(--accent);
+}
+
+pre.packet-box {
+  margin: 0;
+}
+
+/* Steps sit on the dark install panel: --muted and --accent are too dark there */
+.install-panel .steps {
+  color: #d9d0c2;
+}
+
+.install-panel .steps li::before {
+  color: #6fcfb5;
+}
+
+.install-box,
+.install-box code {
+  scrollbar-color: #6d6253 transparent;
+}
+
+.translator-more {
+  display: block;
+  margin-top: 16px;
+  padding: 14px 18px;
+  border: 1px solid var(--accent);
+  border-radius: 12px;
+  background: var(--panel);
+  text-decoration: none;
+  color: var(--ink);
+}
+
+.translator-more:hover {
+  box-shadow: 0 0 0 3px var(--ring);
+}
+
+.translator-more-title {
+  display: block;
+  font-family: var(--font-display);
+  font-weight: 600;
+  color: var(--accent);
+}
+
+.translator-more-title::after {
+  content: " →";
+}
+
+.translator-more-desc {
+  display: block;
+  margin-top: 2px;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
