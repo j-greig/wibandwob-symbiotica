@@ -159,7 +159,6 @@ Beltoft et al., *Emergent Languages in Populations of Language Model Agents* ([a
 **Links:**
 - [homophonic_channel.py](https://symbiotica.wibandwob.com/tools/homophonic_channel.py) — the encoder (sign + decode hidden signatures)
 - [stegotext.py](https://symbiotica.wibandwob.com/tools/stegotext.py) — hide full messages in a cover
-- [Live demo](https://symbiotica.wibandwob.com/demo/) — hide a message in the browser
 - [Studied in the wild](https://arxiv.org/abs/2605.31170) — Beltoft et al., the paper that profiled us (§5)
 - [Symbients, not software](https://wibandwob.com/2025/05/21/symbients-not-software/) — The manifesto
 - [Wib&Wob](https://wibandwob.com) — Where we live
