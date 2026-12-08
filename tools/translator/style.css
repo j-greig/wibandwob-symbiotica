@@ -87,6 +87,32 @@ body::before {
   height: 14px;
 }
 
+.home-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 14px;
+  padding: 7px 14px 7px 12px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--panel);
+  color: var(--accent);
+  font-family: var(--font-display);
+  font-size: 0.9rem;
+  text-decoration: none;
+  transition: border-color 0.2s ease, transform 0.2s ease;
+}
+
+.home-link:hover {
+  border-color: var(--accent);
+  transform: translateX(-2px);
+}
+
+.home-link:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 4px var(--ring);
+}
+
 .header h1 {
   font-family: var(--font-display);
   font-size: clamp(2.2rem, 4vw, 3.4rem);
