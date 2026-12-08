@@ -312,11 +312,10 @@ body::before {
   display: inline-flex;
   align-items: center;
   gap: 12px;
-  margin-left: auto;
   padding: 8px 16px 8px 10px;
-  border: 1px solid var(--line);
+  border: 1px solid rgba(177, 73, 47, 0.45);
   border-radius: 999px;
-  background: var(--panel);
+  background: rgba(177, 73, 47, 0.1);
   font-family: var(--font-display);
   cursor: pointer;
   user-select: none;
@@ -324,7 +323,7 @@ body::before {
 }
 
 .switch:hover {
-  border-color: var(--accent);
+  border-color: var(--accent-2);
 }
 
 .switch input {
@@ -341,7 +340,7 @@ body::before {
   width: 46px;
   height: 26px;
   border-radius: 999px;
-  background: #8f8473;
+  background: #a8917f;
   transition: background 0.2s ease, box-shadow 0.2s ease;
 }
 
@@ -352,13 +351,13 @@ body::before {
   width: 20px;
   height: 20px;
   border-radius: 50%;
-  background: #fff;
+  background: var(--panel);
   box-shadow: 0 1px 3px rgba(26, 20, 14, 0.35);
   transition: transform 0.2s ease;
 }
 
 .switch input:checked + .switch-track {
-  background: var(--accent);
+  background: var(--accent-2);
 }
 
 .switch input:checked + .switch-track .switch-thumb {
@@ -366,7 +365,7 @@ body::before {
 }
 
 .switch input:focus-visible + .switch-track {
-  box-shadow: 0 0 0 4px var(--ring);
+  box-shadow: 0 0 0 4px rgba(177, 73, 47, 0.3);
 }
 
 .switch-title {
@@ -388,12 +387,12 @@ body::before {
 }
 
 body[data-secret="on"] .switch {
-  border-color: var(--accent);
-  background: rgba(13, 107, 87, 0.08);
+  border-color: var(--accent-2);
+  background: rgba(177, 73, 47, 0.18);
 }
 
 body[data-secret="on"] .switch-state {
-  color: var(--accent);
+  color: var(--accent-2);
   font-weight: 700;
 }
 
@@ -407,8 +406,8 @@ body[data-secret="on"] .switch-state::after {
   margin: 0 0 18px;
   padding: 16px 18px 14px;
   border-radius: 18px;
-  border: 1px solid rgba(13, 107, 87, 0.35);
-  border-left: 5px solid var(--accent);
+  border: 1px solid rgba(177, 73, 47, 0.35);
+  border-left: 5px solid var(--accent-2);
   background: rgba(255, 250, 243, 0.8);
 }
 
@@ -418,7 +417,7 @@ body[data-secret="on"] .secret-panel {
 }
 
 body[data-secret="on"] .pane {
-  border-color: rgba(13, 107, 87, 0.35);
+  border-color: rgba(177, 73, 47, 0.35);
 }
 
 .secret-note {
@@ -460,8 +459,8 @@ body[data-secret="on"] .pane {
 
 .secret-panel #payloadInput:focus {
   outline: none;
-  border-color: var(--accent);
-  box-shadow: 0 0 0 4px var(--ring);
+  border-color: var(--accent-2);
+  box-shadow: 0 0 0 4px rgba(177, 73, 47, 0.25);
 }
 
 .secret-panel .code-grid {
@@ -480,7 +479,7 @@ body[data-secret="on"] .pane {
   cursor: pointer;
   font-family: var(--font-display);
   font-size: 0.9rem;
-  color: var(--accent);
+  color: var(--accent-2);
 }
 
 .secret-details[open] summary {
@@ -959,10 +958,6 @@ body[data-secret="on"] .signer-badge {
 
   .text {
     min-height: 220px;
-  }
-
-  .switch {
-    margin-left: 0;
   }
 
   .secret-row .field-wide {

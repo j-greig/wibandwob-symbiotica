@@ -39,6 +39,19 @@
       </header>
 
       <section class="controls">
+        <label class="switch" for="secretMode">
+          <input
+            id="secretMode"
+            type="checkbox"
+            role="switch"
+            aria-controls="secretPanel"
+          />
+          <span class="switch-track" aria-hidden="true"
+            ><span class="switch-thumb"></span
+          ></span>
+          <span class="switch-title">Secret channel</span>
+          <span class="switch-state" aria-hidden="true"></span>
+        </label>
         <button id="swapButton" class="swap" type="button">
           swap direction
         </button>
@@ -62,19 +75,6 @@
             </select>
           </label>
         </div>
-        <label class="switch" for="secretMode">
-          <input
-            id="secretMode"
-            type="checkbox"
-            role="switch"
-            aria-controls="secretPanel"
-          />
-          <span class="switch-track" aria-hidden="true"
-            ><span class="switch-thumb"></span
-          ></span>
-          <span class="switch-title">Secret channel</span>
-          <span class="switch-state" aria-hidden="true"></span>
-        </label>
       </section>
 
       <section id="secretPanel" class="secret-panel" aria-label="secret channel">

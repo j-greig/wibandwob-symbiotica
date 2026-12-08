@@ -9,6 +9,7 @@
 - `check_copies.py` runs `tools/build_site.py` into a temporary folder and compares every file the site will serve with the skill.
 - llms.txt links the Frames specification in place of a copy of it. SKILL.md and CLAUDE.md each have a Gotchas section.
 - `npm test` covers the small translator inline in the main page; its pane label now spells the name with У.
+- Translator page: the secret channel switch is the first control, in rust, the colour the page already uses for hidden text.
 - Translator page: a "symbiotica home" link at the top goes back to the main site.
 - Letter origins table: the Cherokee row supplies G and D (was "GI") and the Arabic row N, Z and R (was "RN"), matching the alphabet.
 
