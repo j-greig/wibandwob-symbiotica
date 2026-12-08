@@ -952,3 +952,56 @@ pre.packet-box {
   font-size: 0.85rem;
   color: var(--muted);
 }
+
+/* GitHub link, top right of the page, and the logo in the GitHub card. */
+.page {
+  position: relative;
+}
+
+.top-github {
+  position: absolute;
+  top: 20px;
+  right: 24px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 14px 7px 12px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--panel);
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: 0.9rem;
+  text-decoration: none;
+  transition: border-color 0.2s ease, color 0.2s ease;
+}
+
+.top-github:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.top-github:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 4px var(--ring);
+}
+
+.top-github svg {
+  width: 18px;
+  height: 18px;
+}
+
+.link-icon svg {
+  display: block;
+  width: 30px;
+  height: 30px;
+}
+
+@media (max-width: 640px) {
+  .top-github {
+    position: static;
+    display: flex;
+    width: fit-content;
+    margin: 0 0 18px auto;
+  }
+}
