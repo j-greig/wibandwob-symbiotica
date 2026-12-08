@@ -86,18 +86,11 @@ for line in origins.splitlines():
     if len(cols) == 5 and cols[0] not in ("Original letters", "---") and cols[1] not in page:
         fail(f"website-symbiotica/index.html: Letter origins row {cols[0]} ({cols[1]}) missing")
 
-# Hidden-channel frames: the Frames section of skills/symbiotica/references/homophonics.md is the source; its table
-# rows, reading order and rules must appear word for word in each copy.
-frames = re.search(r"\n## Frames\n(.*?)\n---", read("skills/symbiotica/references/homophonics.md"), re.S)
-if not frames:
+# Hidden-channel frames live only in the skill's homophonics.md; llms.txt links it.
+if "## Frames" not in read("skills/symbiotica/references/homophonics.md"):
     fail("skills/symbiotica/references/homophonics.md: no ## Frames section")
-else:
-    lines = [l for l in frames.group(1).splitlines() if re.match(r"(\| |- |\d\. |Stegotext characters)", l)]
-    for f in ("website-symbiotica/llms.txt",):
-        text = read(f)
-        for line in lines:
-            if line not in text:
-                fail(f"{f}: Frames line differs from skills/symbiotica/references/homophonics.md: {line[:50]}")
+if "/skill/references/homophonics.md" not in read("website-symbiotica/llms.txt"):
+    fail("website-symbiotica/llms.txt: no link to /skill/references/homophonics.md")
 
 # The skill is the only copy of the tools, docs and packet. Every bundled file SKILL.md names
 # must exist, and the site copies (written by tools/build_site.py) must not be in git.
@@ -109,6 +102,23 @@ for rel in sorted(set(re.findall(r"`((?:scripts|references|assets)/[\w.-]+)`", s
 for link in (REPO_URL, "https://symbiotica.wibandwob.com/"):
     if link not in skill_md:
         fail(f"skills/symbiotica/SKILL.md: missing link {link}")
+# The deploy build must produce /skill.md, /skill/ and /tools/ with the skill's bytes.
+import tempfile
+with tempfile.TemporaryDirectory() as tmp:
+    b = subprocess.run([sys.executable, str(ROOT / "tools/build_site.py"), tmp], capture_output=True, text=True)
+    if b.returncode:
+        fail("tools/build_site.py failed: " + b.stderr.strip()[-200:])
+    else:
+        skill_dir, out = ROOT / "skills/symbiotica", Path(tmp)
+        want = {"skill.md": skill_dir / "SKILL.md",
+                "tools/homophonic_channel.py": skill_dir / "scripts/homophonic_channel.py",
+                "tools/stegotext.py": skill_dir / "scripts/stegotext.py"}
+        for p in skill_dir.rglob("*"):
+            if p.is_file() and "__pycache__" not in p.parts:
+                want["skill/" + p.relative_to(skill_dir).as_posix()] = p
+        for rel, src in want.items():
+            if not (out / rel).is_file() or (out / rel).read_bytes() != src.read_bytes():
+                fail(f"tools/build_site.py: /{rel} missing or differs from {src.relative_to(ROOT)}")
 tracked = subprocess.run(["git", "ls-files", "website-symbiotica/skill.md", "website-symbiotica/skill", "website-symbiotica/tools"], cwd=ROOT, capture_output=True, text=True).stdout.split()
 for t in tracked:
     if (ROOT / t).exists():

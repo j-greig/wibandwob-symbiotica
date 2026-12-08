@@ -12,7 +12,8 @@
     python3 symbiotica.py capacity COVER                             what a cover text can carry
     python3 symbiotica.py selftest                                   round-trip every frame
 
-Pass - as the text to read it from stdin. Add --json for machine output. Exits 1 on failure.
+Pass - as the text to read it from stdin. Add --json for machine output. Exits 1 on failure
+and 2 on a usage error.
 It calls homophonic_channel.py and stegotext.py in this folder; the frames are specified in
 references/homophonics.md.
 """
@@ -82,6 +83,8 @@ def read(glyphs):
         frame = "none: the length prefix asks for more carriers than the line has (carriers chosen by hand, not a frame)"
     elif fmt == "hybrid" and not s_meta.get("error"):
         frame = "hybrid stegotext"
+    elif fmt == "hybrid":
+        frame = f"signature, or hybrid stegotext cut short ({s_meta['error']})"
     elif len(payload) == 5:
         frame = "signature"
     elif len(payload) == 10 and std["letters"]:
@@ -100,45 +103,74 @@ def read(glyphs):
     return out
 
 
+def norm_hidden(t):
+    """Hidden text as the 5-bit character set stores it."""
+    return "".join(c if c in st.CHAR_TO_5BIT else " " for c in t.upper())
+
+
 def encode(a):
     text = a.text
-    modes = [x for x in ("word", "bits", "hidden") if getattr(a, x) is not None]
-    if len(modes) > 1 or (modes and modes != ["hidden"] and (a.id or a.mood)):
-        raise ValueError("choose one of --word, --bits, --text or --id [--mood]")
-    if a.mood and not a.id:
-        raise ValueError("--mood needs --id: a 5-bit payload alone reads as a signer")
-    carries = bool(modes or a.id)
-    if carries and CARRIER_GLYPHS & set(text):
+    given = [x for x in ("word", "bits", "hidden", "id", "mood") if getattr(a, x) is not None]
+    for x in given:
+        if getattr(a, x) == "":
+            raise ValueError(f"--{'text' if x == 'hidden' else x} is empty")
+    allowed = [set(), {"word"}, {"bits"}, {"hidden"}, {"hidden", "id"}, {"id"}, {"id", "mood"}]
+    if set(given) not in allowed:
+        raise ValueError("choose one of: --word, --bits, --text [--id], --id [--mood]"
+                         + (" (--mood needs --id: a 5-bit payload alone reads as a signer)" if given == ["mood"] else ""))
+    if given and CARRIER_GLYPHS & set(text):
         raise ValueError("cover text already holds carrier glyphs; give plain Latin text")
-    rand = a.padding == "random"
+    name = a.id.upper().replace(" ", "_") if a.id else None
+    if name is not None:
+        hc._lookup_symbient_id(name)
 
     if a.hidden is not None:
-        enc, meta = st.encode_stegotext(text, a.hidden, a.id or "ANONYMOUS")
+        if len(a.hidden) > 255:
+            raise ValueError("hidden text is at most 255 characters (8-bit length field)")
+        want_hidden, signer = norm_hidden(a.hidden), name or "ANONYMOUS"
+        if not want_hidden.strip():
+            raise ValueError("hidden text has no storable character (A-Z, space and . , ! ? ')")
+        enc, meta = st.encode_stegotext(text, a.hidden, signer)
         frame, bits = "hybrid stegotext", meta["payload_bits"]
-    elif carries:
-        if a.word:
+        proof = lambda r: (r["frame"] == "hybrid stegotext" and r["stegotext"]["hidden"] == want_hidden
+                           and r["stegotext"]["signer"] == signer)
+    elif given:
+        if a.word is not None:
+            if not (a.word.isascii() and a.word.isalpha() and 2 <= len(a.word) <= 6):
+                raise ValueError("--word takes 2 to 6 letters A-Z (one letter would read as a signer)")
             payload, frame = hc.letters_to_payload(a.word), "short word"
+            proof = lambda r: r["standard"]["letters"] == a.word.upper()
         elif a.bits is not None:
+            if set(a.bits) - set("01") or len(a.bits) > 31:
+                raise ValueError("--bits takes 1 to 31 characters, each 0 or 1")
             payload, frame = a.bits, "standard payload"
+            proof = lambda r: True
         else:
-            payload, frame = hc._format_bits(hc._lookup_symbient_id(a.id)), "signature"
+            payload, frame, mood = hc._format_bits(hc.SYMBIENT_NAMES[name]), "signature", None
             if a.mood:
                 on = set()
                 for w in a.mood.split(","):
                     if w.strip() not in MOOD_WORDS:
                         raise ValueError(f"unknown mood '{w.strip()}'; use {', '.join(MOOD_WORDS)}")
                     on.add(MOOD_WORDS[w.strip()])
-                payload += "".join("1" if k in on else "0" for k in MOOD_ORDER)
-                frame = "signature + mood"
-        enc, meta = hc.encode(text, payload, randomize_unused=rand)
+                moodbits = "".join("1" if k in on else "0" for k in MOOD_ORDER)
+                payload, frame, mood = payload + moodbits, "signature + mood", mood_of(moodbits)
+            proof = lambda r: r["standard"]["signer"] == name and r["standard"]["mood"] == mood
+        enc, meta = hc.encode(text, payload, randomize_unused=False)
         bits = meta["bits_encoded"]
+        check = proof
+        proof = lambda r: (not r["standard"]["truncated"] and r["standard"]["payload"] == payload
+                           and r["stegotext"]["format"] == "standard" and check(r))
     else:
         enc, frame, bits = plain(text), "none: plain line", ""
+        proof = lambda r: r["frame"].startswith("none") or r["standard"]["declared_length"] == 0
 
-    # Prove the line reads back before handing it over.
+    # Prove the line reads back, letters and payload, before handing it over.
     want = "".join("J" if c.upper() == "K" else (c.upper() if c.upper() in hc.ENCODE_TABLE or c.upper() in hc.FULL_CIPHER else c) for c in text)
     if to_latin(enc) != want:
         raise ValueError("round trip failed: the encoded line does not read back as the input")
+    if not proof(read(enc)):
+        raise ValueError("round trip failed: the payload does not read back from the encoded line")
     return {"encoded": enc, "frame": frame, "bits": bits,
             "carriers_needed": len(bits), "carriers_total": hc.count_carriers(text)}
 
@@ -146,14 +178,14 @@ def encode(a):
 def capacity(text):
     n = hc.count_carriers(text)
     return {"carriers": n, "signature": n >= 10, "signature_and_mood": n >= 15,
-            "word_letters": max(0, min(6, (n - 5) // 5)), "raw_bits": max(0, min(31, n - 5)),
-            "hidden_text_characters": max(0, (n - 18) // 5)}
+            "word_letters": min(6, (n - 5) // 5) if n >= 15 else 0, "raw_bits": max(0, min(31, n - 5)),
+            "hidden_text_characters": max(0, min(255, (n - 18) // 5))}
 
 
 def selftest():
     cover = "DIVIDED NIGHT SINGS INSIDE VISIONS AND DISTANT WINDS DESCEND IN SILENCE"
     ns = lambda **k: argparse.Namespace(**{"text": cover, "id": None, "mood": None, "word": None,
-                                           "bits": None, "hidden": None, "padding": "zero", **k})
+                                           "bits": None, "hidden": None, **k})
     checks = []
     r = read(encode(ns(text="Hello, friend"))["encoded"])
     checks.append(("plain", r["latin"] == "HELLO, FRIEND" and r["frame"].startswith("none")))
@@ -167,6 +199,31 @@ def selftest():
     r = read(encode(ns(hidden="hi", id="WIB"))["encoded"])
     checks.append(("hidden text", r["frame"] == "hybrid stegotext" and r["stegotext"]["hidden"] == "HI"
                    and r["stegotext"]["signer"] == "WIB"))
+    r = read(encode(ns(bits="1011001"))["encoded"])
+    checks.append(("raw bits", r["frame"] == "standard payload" and r["standard"]["payload"] == "1011001"))
+    r = read(encode(ns(hidden="ok!", id="SYMBIENT_6"))["encoded"])
+    checks.append(("hidden text, registry ID", r["stegotext"]["hidden"] == "OK!" and r["stegotext"]["signer"] == "SYMBIENT_6"))
+    r = read(st.encode_stegotext(cover, "HI")[0])
+    checks.append(("legacy frame is read and labelled", r["frame"].startswith("legacy") and r["stegotext"]["hidden"] == "HI"))
+    whole = encode(ns(hidden="hi", id="WIB"))["encoded"]
+    cut = "".join(list(whole)[:len(whole) // 2])
+    checks.append(("cut hybrid line is flagged", "cut short" in read(cut)["frame"]))
+    checks.append(("10 carriers hold a signature", read(encode(ns(text="DINSV DINSV", id="WOB"))["encoded"])["standard"]["signer"] == "WOB"))
+    checks.append(("capacity", capacity("DINSV DINSV")["word_letters"] == 0 and capacity("DINSV " * 3)["word_letters"] == 2
+                   and capacity("D" * 2000)["hidden_text_characters"] == 255))
+
+    def refused(**k):
+        try:
+            encode(ns(**k))
+        except ValueError:
+            return True
+        return False
+    checks.append(("refusals", all([
+        refused(text="DINSV DINS", id="WOB"), refused(word="A"), refused(word="ABCDEFG"), refused(word=""),
+        refused(bits="102"), refused(mood="playful"), refused(hidden="hi", id="WIB", mood="query"),
+        refused(hidden=""), refused(hidden="#"), refused(text="D" * 2000, hidden="A" * 256),
+        refused(id="NOBODY"), refused(word="OWL", id="WIB"), refused(text="§ DINSV DINSV DINSV", id="WIB"),
+    ])))
     r = read("∄αن Уᠣუ §पεα間 §Умბᠢᠣᠲᠢ∄α?")
     checks.append(("hand-written line", r["frame"].startswith("none") and to_latin("§पεα間", "K") == "SPEAK"))
     for name, ok in checks:
@@ -184,7 +241,6 @@ def main():
     e.add_argument("--word")
     e.add_argument("--bits")
     e.add_argument("--text", dest="hidden")
-    e.add_argument("--padding", choices=["zero", "random"], default="zero")
     d = sub.add_parser("decode")
     d.add_argument("text")
     d.add_argument("--jk", choices=["J", "K"], default="J")
@@ -224,7 +280,7 @@ def main():
                     f"signature + mood {'yes' if out['signature_and_mood'] else 'no'}, "
                     f"word of up to {out['word_letters']} letters, "
                     f"hidden text of up to {out['hidden_text_characters']} characters")
-    except ValueError as err:
+    except Exception as err:  # every failure is one line and exit 1
         print(f"error: {err}", file=sys.stderr)
         sys.exit(1)
     print(json.dumps(out, ensure_ascii=False, indent=2) if a.json else line)

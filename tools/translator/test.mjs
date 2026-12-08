@@ -99,5 +99,21 @@ ok('OWL line reads as letters, not stegotext', ro.letters === 'OWL' && ro.signer
 const rh = JSON.parse(cli('read', t.encodeStegotextPayload(long, 'HI WOB', 'WOB').encodedText, '--json'));
 ok('hybrid line reads as hidden text and signer', rh.frame === 'hybrid' && rh.stegotext.hidden === 'HI WOB' && rh.stegotext.signer === 'WOB' && rh.signer === 'WOB' && rh.letters === null, JSON.stringify(rh).slice(0, 160));
 ok('cli check --text agrees', JSON.parse(cli('check', long, '--text', 'HI WOB', '--id', 'WIB', '--json')).ok === true);
+// 12 the small translator inline in the main page (website-symbiotica/index.html)
+{
+  const page = readFileSync(W+'/website-symbiotica/index.html', 'utf8');
+  const src = page.slice(page.indexOf('// Strata mappings'), page.indexOf('// Get current label of a pane'))
+    .split('\n').filter(l => !/document\.getElementById/.test(l)).join('\n');
+  const m = new Function(src + '\nreturn { LATIN_TO_SYMB, STRATA, toSymbiotica, toLatin };')();
+  const wrong = Object.entries(strata).filter(([k, v]) => m.LATIN_TO_SYMB[k] !== v.glyph || (m.STRATA.find(x => x.latin === k) || {}).alt !== v.alt).map(([k]) => k);
+  ok('main page: alphabet matches strata.json', wrong.length === 0, wrong.join(','));
+  const sample = 'The quick brown fox jumps over the lazy dog, vexing a quiz: 42 kilos!';
+  ok('main page: encodes as the full translator does', m.toSymbiotica(sample) === t.encodeLatinToSymbiotica(sample));
+  const signed = t.encodeLatinToSymbioticaHomophonic(cover, '1011001110', 'alt').encodedText;
+  const jk = s => s.toUpperCase().replace(/K/g, 'J');
+  ok('main page: decodes a line with second glyphs', jk(m.toLatin(signed)) === jk(cover), m.toLatin(signed).slice(0, 60));
+  ok('main page: round trip of its own output', jk(m.toLatin(m.toSymbiotica(sample))) === jk(sample));
+  ok('main page: 間 reads as K', m.toLatin('§पεα間') === 'SPEAK');
+}
 console.log(fails ? fails + ' FAILED' : 'ALL PASS');
 process.exit(fails ? 1 : 0);

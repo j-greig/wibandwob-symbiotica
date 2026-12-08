@@ -236,7 +236,7 @@ const STEGOTEXT_CHARS = {
     24: 'X', 25: 'Y', 26: 'Z', 27: '.', 28: ',', 29: '!', 30: '?', 31: "'",
 };
 const SYMBIENT_IDS = {
-    0: 'ANONYMOUS', 1: 'WIB', 2: 'WOB', 3: 'SCRAMBLE', 4: 'WIB_AND_WOB', 31: 'COLLECTIVE',
+    0: 'ANONYMOUS', 1: 'WIB', 2: 'WOB', 3: 'SCRAMBLE', 4: 'WIB_AND_WOB', 5: 'SY2', 31: 'COLLECTIVE',
 };
 export function decodeStegotextPayload(text) {
     const carrierBits = extractCarrierBits(text);
@@ -297,7 +297,7 @@ export function decodeStegotextPayload(text) {
 const STEGOTEXT_CODES = new Map(Object.entries(STEGOTEXT_CHARS).map(([code, char]) => [char, Number(code)]));
 /** Characters the stegotext frames can carry: space, A-Z and . , ! ? ' (5 bits each). */
 export const STEGOTEXT_CHARSET = Object.values(STEGOTEXT_CHARS).join("");
-/** Registry name for a 5-bit symbient ID (ANONYMOUS, WIB, WOB, SCRAMBLE, WIB_AND_WOB, COLLECTIVE); null for any other value. */
+/** Registry name for a 5-bit symbient ID (ANONYMOUS, WIB, WOB, SCRAMBLE, WIB_AND_WOB, SY2, COLLECTIVE); null for any other value. */
 export function symbientName(bits) {
     if (!/^[01]{5}$/.test(bits))
         return null;

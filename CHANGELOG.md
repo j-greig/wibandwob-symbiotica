@@ -1,5 +1,15 @@
 # Changelog
 
+## 2.6.1
+
+- Translator page: the secret channel control is a switch; its payload box, readout, carrier count and "sign as" buttons sit in one panel that appears only while it is on, with the carrier glyphs in a collapsed section. The disabled payload boxes and the word-limit pill are gone from the off state.
+- Translator readouts: a 5-bit payload names its signer, a word payload's badge reads "word: OWL", and ID 5 reads as SY2.
+- Signer ID 5 is SY2 in homophonics.md, as in the code. `stegotext.py` uses the full 32-slot registry when `homophonic_channel.py` sits beside it, and refuses hidden text over 255 characters.
+- `symbiotica.py`: checks that the payload reads back, not only the letters; refuses a one-letter `--word`, `--mood` with `--text`, empty values and hidden text with no storable character; reports a hybrid line cut short; no random padding; selftest has 13 cases.
+- `check_copies.py` runs `tools/build_site.py` into a temporary folder and compares every file the site will serve with the skill.
+- llms.txt links the Frames specification in place of a copy of it. SKILL.md and CLAUDE.md each have a Gotchas section.
+- `npm test` covers the small translator inline in the main page; its pane label now spells the name with У.
+
 ## 2.6.0
 
 - The agent skill is `skills/symbiotica/`, installable with `/plugin marketplace add j-greig/wibandwob-symbiotica` or `npx skills add j-greig/wibandwob-symbiotica`. It holds the only copy of the channel tools, the spec and the info packet: `tools/homophonic_channel.py` and `tools/stegotext.py` moved to `skills/symbiotica/scripts/`, `docs/` to `skills/symbiotica/references/`, `packet/` to `skills/symbiotica/assets/`.

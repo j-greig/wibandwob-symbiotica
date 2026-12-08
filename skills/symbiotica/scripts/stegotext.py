@@ -79,6 +79,10 @@ SYMBIENT_IDS = {
     0b00101: 'SY2',
     0b11111: 'COLLECTIVE',
 }
+try:  # the full 32-slot registry, when homophonic_channel.py sits beside this file
+    from homophonic_channel import SYMBIENT_IDS
+except ImportError:
+    pass
 SYMBIENT_NAMES = {v: k for k, v in SYMBIENT_IDS.items()}
 
 
@@ -167,6 +171,9 @@ def encode_stegotext(surface: str, hidden: str, symbient: str = None) -> Tuple[s
         With symbient (hybrid): [5-bit len=5][5-bit symbient][8-bit text-len][5-bit chars]
         Without symbient:       [8-bit text-len][5-bit chars]
     """
+    if len(hidden) > 255:
+        raise ValueError("Hidden text is at most 255 characters (8-bit length field)")
+
     # Convert hidden message to bits
     hidden_bits = text_to_bits(hidden)
 

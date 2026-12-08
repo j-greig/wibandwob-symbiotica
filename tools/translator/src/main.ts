@@ -41,11 +41,18 @@ const payloadInput = getEl<HTMLInputElement>("#payloadInput");
 const payloadOutput = getEl<HTMLInputElement>("#payloadOutput");
 const payloadLetters = getEl<HTMLSpanElement>("#payloadLetters");
 
+/** The word a payload spells, when it is 10 bits or more (5 bits is a signer ID). */
+function wordOf(bits: string): string | null {
+  return bits.length >= 10 ? payloadAsLetters(bits) : null;
+}
+
 function setPayloadOutput(bits: string): void {
   payloadOutput.value = bits;
-  const letters = payloadAsLetters(bits);
-  payloadLetters.textContent = letters ? `= ${letters}` : "";
-  payloadLetters.hidden = !letters;
+  // Five bits name a signer; ten or more in fives can spell a word.
+  const reading =
+    bits.length === 5 ? SYMBIENT_CODES[bits] : wordOf(bits);
+  payloadLetters.textContent = reading ? `= ${reading}` : "";
+  payloadLetters.hidden = !reading;
 }
 const capacity = getEl<HTMLDivElement>("#capacity");
 const payloadSummary = getEl<HTMLDivElement>("#payloadSummary");
@@ -71,6 +78,7 @@ const SYMBIENT_CODES: Record<string, string> = {
   "00010": "WOB",
   "00011": "SCRAMBLE",
   "00100": "WIB_AND_WOB",
+  "00101": "SY2",
   "11111": "COLLECTIVE",
 };
 
@@ -244,6 +252,15 @@ function renderChannelPreview(
   container.replaceChildren(...cells);
 }
 
+/** Badge over the Symbiotica pane: who signed, or the word a longer payload spells. */
+function badgeLabel(payload: string, signer?: string): string {
+  const letters = wordOf(payload);
+  if (!signer && letters) {
+    return `word: ${letters}`;
+  }
+  return `signer: ${signer ?? signerLabel(payload)}`;
+}
+
 function signerLabel(payload: string): string {
   if (payload.length === 5) {
     return SYMBIENT_CODES[payload] ?? "UNKNOWN";
@@ -275,7 +292,7 @@ function renderPayloadSummary(
     { label: "raw bits", value: rawBits || "-----" },
     { label: "length prefix", value: lengthPrefix || "-----" },
     { label: "payload", value: payload || "-----" },
-    ...(payloadAsLetters(payload) ? [{ label: "as letters", value: payloadAsLetters(payload) as string }] : []),
+    ...(wordOf(payload) ? [{ label: "as letters", value: wordOf(payload) as string }] : []),
     { label: "signer", value: signer },
     { label: "consumed", value: consumed },
   ].map(({ label, value }) => {
@@ -358,7 +375,7 @@ function translateFrom(side: Side): void {
         output = encoded.encodedText;
         setPayloadOutput(bits);
         capacity.textContent = `carriers: ${encoded.metadata.carriersTotal} | bits: ${encoded.metadata.bitsEncoded.length}`;
-        signerBadge.textContent = `signer: ${signerLabel(bits)}`;
+        signerBadge.textContent = badgeLabel(bits);
         hideStegotext();
 
         renderChannelPreview(
@@ -395,8 +412,7 @@ function translateFrom(side: Side): void {
       capacity.textContent = `carriers: ${decoded.metadata.carriersFound} | bits: ${decoded.metadata.declaredLength}`;
 
       // Use stegotext symbient if available (hybrid format), else standard signer
-      const signer = stegoResult.symbient ?? signerLabel(decoded.payload);
-      signerBadge.textContent = `signer: ${signer}`;
+      signerBadge.textContent = badgeLabel(decoded.payload, stegoResult.symbient ?? undefined);
 
       if (decoded.metadata.truncated) {
         setStatus(

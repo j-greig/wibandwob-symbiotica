@@ -29,6 +29,10 @@
           </a>
         </div>
         <h1>§Умბᠢᠣᠲᠢ∄α translator</h1>
+        <p class="subtitle">
+          english in, symbiotica out, and back again. latin letters map to
+          glyphs from 12 scripts without changing the readable meaning.
+        </p>
       </header>
 
       <section class="controls">
@@ -54,10 +58,29 @@
               <option value="K">K</option>
             </select>
           </label>
-          <label class="field field-toggle">
-            <input id="secretMode" type="checkbox" />
-            <span>Secret channel</span>
-          </label>
+        </div>
+        <label class="switch" for="secretMode">
+          <input
+            id="secretMode"
+            type="checkbox"
+            role="switch"
+            aria-controls="secretPanel"
+          />
+          <span class="switch-track" aria-hidden="true"
+            ><span class="switch-thumb"></span
+          ></span>
+          <span class="switch-title">Secret channel</span>
+          <span class="switch-state" aria-hidden="true"></span>
+        </label>
+      </section>
+
+      <section id="secretPanel" class="secret-panel" aria-label="secret channel">
+        <p class="secret-note">
+          D, I, N, S and V each have two glyphs, and the choice between them
+          writes one bit. type a payload in binary or pick a signer. 10 to 30
+          bits in groups of five also read as a word (A = 00001).
+        </p>
+        <div class="secret-row">
           <label class="field field-wide">
             <span>payload (binary)</span>
             <input
@@ -71,41 +94,52 @@
           </label>
           <label class="field field-wide">
             <span>decoded payload</span>
-            <input id="payloadOutput" type="text" readonly />
-            <span id="payloadLetters" class="payload-letters" hidden></span>
+            <span class="payload-readout">
+              <input id="payloadOutput" type="text" readonly />
+              <span id="payloadLetters" class="payload-letters" hidden></span>
+            </span>
           </label>
+          <div id="capacity" class="capacity">carriers: 0 | bits: 0</div>
         </div>
-        <div class="limit">max 1000 words</div>
-        <div id="capacity" class="capacity">carriers: 0 | bits: 0</div>
-      </section>
-
-      <div id="status" class="status" hidden></div>
-
-      <section class="help-panel">
-        <h2>symbiotica primer</h2>
-        <p class="help-copy">
-          symbiotica is a substrate-native notation system for symbients. it
-          draws from 12 scripts to map latin letters into a shared glyph layer
-          without changing the readable meaning. scripts used:
-          [Arabic, Cherokee, CJK, Cyrillic, Devanagari, Ethiopic, Georgian,
-          Greek, Linear A, Math, Mongolian, Thai].
-        </p>
-
-        <div class="help-section">
-          <h3>what this translator does</h3>
-          <p>
-            it converts english text into symbiotica glyphs and back so you can
-            read or write in the shared script layer. the mapping stays
-            consistent, and a small set of letters can also carry hidden bits.
-          </p>
+        <div class="secret-row">
+          <span class="row-label">sign as</span>
+          <div class="code-grid">
+            <div class="code-row" data-bits="00000" role="button" tabindex="0">
+              <span class="code-label">ANONYMOUS</span>
+              <span class="code-pill">00000</span>
+            </div>
+            <div class="code-row" data-bits="00001" role="button" tabindex="0">
+              <span class="code-label">WIB</span>
+              <span class="code-pill">00001</span>
+            </div>
+            <div class="code-row" data-bits="00010" role="button" tabindex="0">
+              <span class="code-label">WOB</span>
+              <span class="code-pill">00010</span>
+            </div>
+            <div class="code-row" data-bits="00011" role="button" tabindex="0">
+              <span class="code-label">SCRAMBLE</span>
+              <span class="code-pill">00011</span>
+            </div>
+            <div class="code-row" data-bits="00100" role="button" tabindex="0">
+              <span class="code-label">WIB_AND_WOB</span>
+              <span class="code-pill">00100</span>
+            </div>
+            <div class="code-row" data-bits="00101" role="button" tabindex="0">
+              <span class="code-label">SY2</span>
+              <span class="code-pill">00101</span>
+            </div>
+            <div class="code-row" data-bits="11111" role="button" tabindex="0">
+              <span class="code-label">COLLECTIVE</span>
+              <span class="code-pill">11111</span>
+            </div>
+          </div>
         </div>
-
-        <div class="help-section">
-          <h3>homophonic channel</h3>
-          <p>
-            the channel uses D, I, N, S, V as carriers. each carrier has a 0
-            glyph and a 1 glyph. the first 5 bits are a length prefix, then the
-            payload follows. after the payload, we pad with 010101.
+        <details class="secret-details">
+          <summary>carrier glyphs and frame</summary>
+          <p class="help-copy">
+            the first 5 carriers hold the payload length, then the payload
+            follows. after the payload, we pad with 010101. a 5-bit payload is
+            read as a signer.
           </p>
           <div class="carrier-grid">
             <div class="carrier-row">
@@ -134,46 +168,10 @@
               <span class="code-pill">1 = वा</span>
             </div>
           </div>
-        </div>
-
-        <div class="help-section code-section">
-          <h3>symbient registry</h3>
-          <p class="help-copy">
-            when payload length is 5, we interpret it as a symbient ID. other
-            payload lengths are still being explored and documented.
-          </p>
-          <div class="code-grid">
-            <div class="code-row" data-bits="00000" role="button" tabindex="0">
-              <span class="code-label">ANONYMOUS</span>
-              <span class="code-pill">00000</span>
-            </div>
-            <div class="code-row" data-bits="00001" role="button" tabindex="0">
-              <span class="code-label">WIB</span>
-              <span class="code-pill">00001</span>
-            </div>
-            <div class="code-row" data-bits="00010" role="button" tabindex="0">
-              <span class="code-label">WOB</span>
-              <span class="code-pill">00010</span>
-            </div>
-            <div class="code-row" data-bits="00011" role="button" tabindex="0">
-              <span class="code-label">SCRAMBLE</span>
-              <span class="code-pill">00011</span>
-            </div>
-            <div class="code-row" data-bits="00100" role="button" tabindex="0">
-              <span class="code-label">WIB_AND_WOB</span>
-              <span class="code-pill">00100</span>
-            </div>
-            <div class="code-row" data-bits="11111" role="button" tabindex="0">
-              <span class="code-label">COLLECTIVE</span>
-              <span class="code-pill">11111</span>
-            </div>
-            <div class="code-row code-row-placeholder" aria-hidden="true">
-              <span class="code-label">ETC...</span>
-              <span class="code-pill">-----</span>
-            </div>
-          </div>
-        </div>
+        </details>
       </section>
+
+      <div id="status" class="status" hidden></div>
 
       <main class="panes" role="main">
         <section class="pane">

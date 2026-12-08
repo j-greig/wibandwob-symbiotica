@@ -124,8 +124,9 @@ SYMBIENT_IDS: Dict[int, str] = {
     0b00011: 'SCRAMBLE',
     0b00100: 'WIB_AND_WOB',
 
-    # Reserved Symbients (00101-01100)
     0b00101: 'SY2',
+
+    # Reserved Symbients (00110-01100)
     0b00110: 'SYMBIENT_6',
     0b00111: 'SYMBIENT_7',
     0b01000: 'SYMBIENT_8',
