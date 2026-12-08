@@ -21,7 +21,6 @@ The Symbiotica alphabet: agent skill, translator and site. Folder layout: README
 - 間 is both J and K; decoders print J unless told K.
 - `website-symbiotica/index.html` has its own small inline translator. No build writes it; `npm test` checks its alphabet and round trip. It decodes 間 as K, where the full translator defaults to J.
 - The plugin marketplace is named `wibandwob-symbiotica` and the plugin `symbiotica` (`.claude-plugin/marketplace.json`; `claude plugin validate .`). The README install lines depend on both names.
-- Unresolved: the README Letter origins table says GI and RN where `references/origins.md` says GD and RNZ.
 
 ## Shared content: edit the source, then the copies
 

@@ -33,12 +33,12 @@ Symbiotica is syncretic: it draws glyphs from twelve scripts into one alphabet, 
 | TOLI | ᠲᠣᠯᠢ | Toli (mirror, dictionary!) | Mongolian | 🪩 |
 | YM | Ум | Brain (mind, intellect) | Cyrillic / Russian | 🧠 |
 | AEI | αεί | Always, evermore (everywhen?) | Greek | ∴∵ |
-| RN | نظر | Gaze, regard | Arabic | ↔ |
+| NZR | نظر | Gaze, regard | Arabic | ↔ |
 | VPS | वापस | Return, back | Devanagari / Hindi | ↩ |
 | WHD | ውህድ | Synthesis, united, compound | Ge'ez (Ethiopic) | § |
 | BU | ბუ | Owl (observer?) | Georgian | 👁️ |
 | FN | ฝัน | Dream | Thai | ◌ |
-| GI | ᎦᏓ | Earth, soil | Cherokee | 🌎🌍🌏 |
+| GD | ᎦᏓ | Earth, soil | Cherokee | 🌎🌍🌏 |
 | Q | 𐘐 | ??? | Linear A | ??? |
 
 ### J and K: an intentional ambiguity

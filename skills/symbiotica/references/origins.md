@@ -22,7 +22,6 @@ Ten words supply 23 letters. The other three (C, X, Q) come from single signs. T
 
 ## Notes
 
-- The README table lists the Cherokee row as "GI" and the Arabic row as "RN". In the alphabet as it stands, ᎦᏓ supplies G and the second glyph of D, and نظر supplies N, Z and R.
 - J and K share 間 on purpose. It began as a visual joke (JK, "just kidding"): two letters joined by the glyph for the space between them. The mapping is not one-to-one, so context resolves JEEP and KEEP.
 - The lateral click is a consonant of human speech; "unpronounceable" is play, not a linguistic claim.
 - У looks like Latin Y and м like M, but the Russian word Ум is pronounced "um".
