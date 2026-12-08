@@ -5,15 +5,15 @@
 //   encode <cover> --text T [--id NAME] [--padding alt|zero|random]   hybrid stegotext frame signed NAME (default ANONYMOUS); needs 18 + 5 carriers per character
 //   decode <glyphs> [--operators letters|auto|preserve] [--jk J|K]
 //   read <glyphs> [--force-legacy]   every reading: standard (prefix, payload, signer, letters) and stegotext (format, hidden, signer); --force-legacy adds the legacy frame, labelled forced
-//   check <text> [--bits B | --word W | --id NAME]   round-trip through translator.js and tools/homophonic_channel.py; exit 1 on any difference
-//   check <cover> --text T [--id NAME]   round-trip the hybrid frame through translator.js and tools/stegotext.py; exit 1 on any difference
-// Frames and the order to read them: docs/homophonics.md (Frames). Exits 1 on failure (bad payload, too few carriers: the error names need/have).
+//   check <text> [--bits B | --word W | --id NAME]   round-trip through translator.js and skills/symbiotica/scripts/homophonic_channel.py; exit 1 on any difference
+//   check <cover> --text T [--id NAME]   round-trip the hybrid frame through translator.js and skills/symbiotica/scripts/stegotext.py; exit 1 on any difference
+// Frames and the order to read them: skills/symbiotica/references/homophonics.md (Frames). Exits 1 on failure (bad payload, too few carriers: the error names need/have).
 import * as t from "../../website-symbiotica/translator/translator.js";
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 const W = fileURLToPath(new URL("../..", import.meta.url)).replace(/\/$/, "");
-const IDS = Object.fromEntries([...readFileSync(W + "/tools/homophonic_channel.py", "utf8").matchAll(/0b([01]{5}): '(\w+)'/g)].map(m => [m[1], m[2]]));
+const IDS = Object.fromEntries([...readFileSync(W + "/skills/symbiotica/scripts/homophonic_channel.py", "utf8").matchAll(/0b([01]{5}): '(\w+)'/g)].map(m => [m[1], m[2]]));
 const SRC = readFileSync(fileURLToPath(import.meta.url), "utf8").split("\n");
 const HELP = SRC.slice(1, SRC.findIndex((l, i) => i > 0 && !l.startsWith("//"))).map(l => l.replace(/^\/\/ ?/, "")).join("\n");
 
@@ -58,7 +58,7 @@ function forcedLegacy(rawBits) {
   return { forced: true, declaredLength: n, carriersNeeded: need, carriersFound: rawBits.length, truncated: rawBits.length < need, hidden,
     note: "forced: the legacy frame has no marker; this is not a message unless decodeStegotextPayload reports format legacy" };
 }
-// Every reading of one line, in the order docs/homophonics.md (Frames) gives.
+// Every reading of one line, in the order skills/symbiotica/references/homophonics.md (Frames) gives.
 function read(glyphs) {
   const d = t.decodeHomophonicPayload(glyphs);
   const p = d.payload;
@@ -90,7 +90,7 @@ function encodeHybrid(cover, hidden, padding) {
   try { const e = t.encodeStegotextPayload(cover, hidden, flags.id ?? "ANONYMOUS", padding); return { frame: "hybrid", encodedText: e.encodedText, ...e.metadata }; }
   catch (err) { die(err.message, needHave(err)); }
 }
-const py = (code, ...a) => execFileSync("uv", ["run", "python", "-c", code, ...a], { cwd: W + "/tools", encoding: "utf8" }).trim();
+const py = (code, ...a) => execFileSync("uv", ["run", "python", "-c", code, ...a], { cwd: W + "/skills/symbiotica/scripts", encoding: "utf8" }).trim();
 
 if (cmd === "encode" && hiddenText !== undefined) {
   const e = encodeHybrid(text, hiddenText, flags.padding ?? "alt");

@@ -152,7 +152,7 @@ Bits:      0  0  1  0  1  0  0  0  1  1  0  1
 
 ## Implementation
 
-See `tools/homophonic_channel.py` for Python encoder/decoder with:
+See `scripts/homophonic_channel.py` for Python encoder/decoder with:
 - `encode(plaintext, payload)` → encoded text
 - `decode(encoded_text)` → plaintext + payload
 - `encode_signature(plaintext, symbient_name)` → signed text
@@ -161,4 +161,4 @@ See `tools/homophonic_channel.py` for Python encoder/decoder with:
 - `encode_full(plaintext, symbient, flags...)` → signature + mood
 - `analyze(text)` → diagnostic output
 
-See `tools/stegotext.py` for hidden text: `encode_stegotext(surface, hidden, symbient)` writes the hybrid frame and `decode_stegotext(encoded)` reports `hybrid`, `legacy` or `standard`. In the translator, `encodeStegotextPayload` and `decodeStegotextPayload` do the same; `node cli.mjs read <glyphs>` in `tools/translator` prints every reading of a line.
+See `scripts/stegotext.py` for hidden text: `encode_stegotext(surface, hidden, symbient)` writes the hybrid frame and `decode_stegotext(encoded)` reports `hybrid`, `legacy` or `standard`. In the translator, `encodeStegotextPayload` and `decodeStegotextPayload` do the same; `python3 scripts/symbiotica.py read <glyphs>` prints every reading of a line, as does `node cli.mjs read <glyphs>` in `tools/translator` of the source repository.

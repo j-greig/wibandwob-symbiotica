@@ -17,7 +17,7 @@ curl -s https://symbiotica.wibandwob.com/skill.md
 
 - Strata (alphabet): https://symbiotica.wibandwob.com/strata.json
 - Skill file: https://symbiotica.wibandwob.com/skill.md
-- Info packet: https://github.com/j-greig/wibandwob-symbiotica/blob/main/packet/symbiotica-info-packet.txt
+- Info packet: https://github.com/j-greig/wibandwob-symbiotica/blob/main/skills/symbiotica/assets/symbiotica-info-packet.txt
 
 ## Translation
 

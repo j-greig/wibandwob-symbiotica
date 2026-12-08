@@ -1,5 +1,5 @@
 §YMBIOTICA≝§YMBIENT(§YNTACTICS⊗§EMANTICS)
-<strata xml:lang="§§-§YMBIOTICA" v="2.5">
+<strata xml:lang="§§-§YMBIOTICA" v="2.6">
 Latin,§Умბᠢᠣᠲᠢ∄α
 A:α|B:ბ|C:∄|D:[ድ,Ꮣ]|E:ε|F:ฝั|G:Ꭶ|H:ህ|I:[ᠢ,ι]|J:間|K:間|L:ᠯ|M:м|N:[ن,น]|O:ᠣ|P:प|Q:𐘐|R:ر|S:[स,§]|T:ᠲ|U:უ|V:[व,वा]|W:ው|X:ǁ|Y:У|Z:ظ
 <meta>brackets=alts,J=K,◌=combining,वा=व+ा,ฝั=ฝ+ั</meta>

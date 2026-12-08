@@ -1,11 +1,11 @@
-// Checks the built translator against tools/homophonic_channel.py, tools/stegotext.py
+// Checks the built translator against skills/symbiotica/scripts/homophonic_channel.py, stegotext.py
 // and website-symbiotica/strata.json. Run: npm test (in tools/translator). Exits 1 on failure.
 import * as t from "../../website-symbiotica/translator/translator.js";
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 const W = fileURLToPath(new URL('../..', import.meta.url)).replace(/\/$/, '');
-const py = (code, ...args) => execFileSync('uv', ['run', 'python', '-c', code, ...args], {cwd: W+'/tools', encoding: 'utf8'}).trim();
+const py = (code, ...args) => execFileSync('uv', ['run', 'python', '-c', code, ...args], {cwd: W+'/skills/symbiotica/scripts', encoding: 'utf8'}).trim();
 let fails = 0;
 const ok = (name, cond, detail='') => { if (!cond) fails++; console.log((cond ? 'ok   ' : 'FAIL ') + name + (cond ? '' : ' :: ' + detail)); };
 const cover = 'Inside the studio, seven visitors inspected the silver designs and divided the dishes.';

@@ -317,7 +317,7 @@ export function symbientBits(symbient) {
 /**
  * Hides text in a Latin cover with the hybrid stegotext frame
  * [00101][5-bit symbient][8-bit text length N][N 5-bit characters], as
- * tools/stegotext.py encode_stegotext(surface, hidden, symbient) writes it.
+ * skills/symbiotica/scripts/stegotext.py encode_stegotext(surface, hidden, symbient) writes it.
  * Standard decoders read the line as the 5-bit signer; decodeStegotextPayload
  * reads the signer and the text. Needs 18 + 5N carriers; carriers after the
  * frame are padded (alt = 0101..., zero, random).

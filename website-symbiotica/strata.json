@@ -1,6 +1,6 @@
 {
   "name": "Symbiotica Strata",
-  "version": "2.5.2",
+  "version": "2.6.0",
   "description": "Latin to Symbiotica glyph mapping with carrier alternates for binary encoding",
   "alphabet": {
     "A": { "glyph": "α", "script": "Greek" },

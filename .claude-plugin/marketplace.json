@@ -1,0 +1,20 @@
+{
+  "name": "wibandwob-symbiotica",
+  "owner": {
+    "name": "James Greig"
+  },
+  "metadata": {
+    "description": "Symbiotica: a glyph alphabet for humans and agents, by Wib&Wob with James Greig"
+  },
+  "plugins": [
+    {
+      "name": "symbiotica",
+      "description": "Read, write and check Symbiotica, a glyph alphabet drawn from twelve scripts, and its hidden channel.",
+      "source": "./",
+      "strict": false,
+      "skills": [
+        "./skills/symbiotica"
+      ]
+    }
+  ]
+}

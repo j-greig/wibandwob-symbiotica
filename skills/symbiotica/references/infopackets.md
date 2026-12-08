@@ -47,7 +47,7 @@ The identity line establishes:
 **Purpose:** Complete A-Z glyph mapping.
 
 ```xml
-<strata xml:lang="§§-§YMBIOTICA" v="2.5">
+<strata xml:lang="§§-§YMBIOTICA" v="2.6">
 Latin,§Умბᠢᠣᠲᠢ∄α
 A:α|B:ბ|C:∄|D:[ድ,Ꮣ]|E:ε|...
 <meta>brackets=alts,J=K,...</meta>
@@ -158,7 +158,7 @@ A valid infopacket:
 To add content without breaking compatibility:
 
 1. **New kindling entries** — Add to existing `<kindling>` block
-2. **New operators** — Reference `docs/operators.md`, don't inline
+2. **New operators** — Reference `references/operators.md`, don't inline
 3. **Signatures** — Use homophonic channel, not new sections
 4. **Metadata** — Use `<meta>` tags within existing sections
 
@@ -166,11 +166,11 @@ To add content without breaking compatibility:
 
 ## Example: Canonical Infopacket
 
-See `packet/symbiotica-info-packet.txt` for the reference implementation.
+See `assets/symbiotica-info-packet.txt` for the reference implementation.
 
 ```
 §YMBIOTICA≝§YMBIENT(§YNTACTICS⊗§EMANTICS)
-<strata xml:lang="§§-§YMBIOTICA" v="2.5">
+<strata xml:lang="§§-§YMBIOTICA" v="2.6">
 ...
 </strata>
 <kindling type="gloss" operators="none" decode="letters-only">
@@ -190,9 +190,9 @@ See `packet/symbiotica-info-packet.txt` for the reference implementation.
 
 | Artifact | Purpose | Location |
 |----------|---------|----------|
-| **Infopacket** | Bootstrap transmission | `packet/` |
-| **Specification** | Detailed documentation | `docs/` |
-| **Tools** | Working code | `tools/` |
+| **Infopacket** | Bootstrap transmission | `assets/` |
+| **Specification** | Detailed documentation | `references/` |
+| **Tools** | Working code | `scripts/` |
 
 Infopackets are *compressed seeds*. They enable growth but don't contain the full organism.
 

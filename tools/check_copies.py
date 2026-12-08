@@ -14,7 +14,6 @@ SITE_ONLY = ["https://symbiotica.wibandwob.com/", "https://symbiotica.wibandwob.
 # Links that must appear in each public entry point.
 LINKS = [REPO_URL, "arxiv.org/abs/2605.31170", "wibandwob.com/2025/05/21/symbients-not-software", "moltsbooks.com/language", "instagram.com/wibandwob", "studio.greig.cc"]
 LINK_FILES = ["README.md", "website-symbiotica/index.html", "website-symbiotica/llms.txt"]
-SKILL_LINKS = [l for l in LINKS if "moltsbooks" not in l]
 
 errors = []
 read = lambda p: (ROOT / p).read_text(encoding="utf-8")
@@ -24,13 +23,13 @@ def fail(msg):
     errors.append(msg)
 
 
-# Info packet: packet/symbiotica-info-packet.txt is the source.
-packet = read("packet/symbiotica-info-packet.txt").strip()
+# Info packet: skills/symbiotica/assets/symbiotica-info-packet.txt is the source.
+packet = read("skills/symbiotica/assets/symbiotica-info-packet.txt").strip()
 first, last = packet.splitlines()[0], packet.splitlines()[-1]
 
 m = re.search(re.escape(first) + r".*?" + re.escape(last), read("README.md"), re.S)
 if not m or m.group(0) != packet:
-    fail("README.md: info packet block differs from packet/symbiotica-info-packet.txt")
+    fail("README.md: info packet block differs from skills/symbiotica/assets/symbiotica-info-packet.txt")
 
 m = re.search(r'<pre class="packet-box"[^>]*>(.*?)</pre>', read("website-symbiotica/index.html"), re.S)
 if not m:
@@ -40,12 +39,12 @@ else:
     while site and site[-1] in SITE_ONLY:
         site.pop()
     if "\n".join(site) != packet:
-        fail("website-symbiotica/index.html: packet box differs from packet/symbiotica-info-packet.txt")
+        fail("website-symbiotica/index.html: packet box differs from skills/symbiotica/assets/symbiotica-info-packet.txt")
 
-doc = read("docs/infopackets.md")
+doc = read("skills/symbiotica/references/infopackets.md")
 for line in (first, packet.splitlines()[-2], last):
     if line not in doc:
-        fail(f"docs/infopackets.md: missing packet line {line[:40]}")
+        fail(f"skills/symbiotica/references/infopackets.md: missing packet line {line[:40]}")
 
 # Alphabet: website-symbiotica/strata.json is the source.
 strata = json.loads(read("website-symbiotica/strata.json"))
@@ -54,10 +53,10 @@ for letter, e in strata["alphabet"].items():
     cells.append(f"{letter}:[{e['glyph']},{e['alt']}]" if e.get("alt") else f"{letter}:{e['glyph']}")
 row = "|".join(cells)
 if row not in packet:
-    fail("packet/symbiotica-info-packet.txt: alphabet row differs from website-symbiotica/strata.json")
+    fail("skills/symbiotica/assets/symbiotica-info-packet.txt: alphabet row differs from website-symbiotica/strata.json")
 for letter, e in strata["alphabet"].items():
     for g in filter(None, (e["glyph"], e.get("alt"))):
-        for f in ("README.md", "website-symbiotica/skill.md", "website-symbiotica/index.html"):
+        for f in ("README.md", "skills/symbiotica/SKILL.md", "website-symbiotica/index.html"):
             if g not in read(f):
                 fail(f"{f}: glyph {g} for {letter} missing")
 
@@ -65,12 +64,11 @@ for letter, e in strata["alphabet"].items():
 version = strata["version"]
 pkg = json.loads(read("tools/translator/package.json"))["version"]
 lock = json.loads(read("tools/translator/package-lock.json"))["version"]
-skill = re.search(r"^version:\s*(\S+)", read("website-symbiotica/skill.md"), re.M).group(1)
-for name, v in (("tools/translator/package.json", pkg), ("tools/translator/package-lock.json", lock), ("website-symbiotica/skill.md", skill)):
+for name, v in (("tools/translator/package.json", pkg), ("tools/translator/package-lock.json", lock)):
     if v != version:
         fail(f"{name}: version {v}, strata.json has {version}")
 if f'v="{".".join(version.split(".")[:2])}"' not in packet:
-    fail(f"packet/symbiotica-info-packet.txt: v= does not match {version}")
+    fail(f"skills/symbiotica/assets/symbiotica-info-packet.txt: v= does not match {version}")
 if f"## {version}" not in read("CHANGELOG.md"):
     fail(f"CHANGELOG.md: no entry for {version}")
 
@@ -79,9 +77,6 @@ for f in LINK_FILES:
     for link in LINKS:
         if link not in read(f):
             fail(f"{f}: missing link {link}")
-for link in SKILL_LINKS:
-    if link not in read("website-symbiotica/skill.md"):
-        fail(f"website-symbiotica/skill.md: missing link {link}")
 
 # Letter origins: README.md is the source; each glyph cell must appear on the site.
 origins = re.search(r"## Letter origins(.*?)\n## ", read("README.md"), re.S).group(1)
@@ -91,18 +86,33 @@ for line in origins.splitlines():
     if len(cols) == 5 and cols[0] not in ("Original letters", "---") and cols[1] not in page:
         fail(f"website-symbiotica/index.html: Letter origins row {cols[0]} ({cols[1]}) missing")
 
-# Hidden-channel frames: the Frames section of docs/homophonics.md is the source; its table
+# Hidden-channel frames: the Frames section of skills/symbiotica/references/homophonics.md is the source; its table
 # rows, reading order and rules must appear word for word in each copy.
-frames = re.search(r"\n## Frames\n(.*?)\n---", read("docs/homophonics.md"), re.S)
+frames = re.search(r"\n## Frames\n(.*?)\n---", read("skills/symbiotica/references/homophonics.md"), re.S)
 if not frames:
-    fail("docs/homophonics.md: no ## Frames section")
+    fail("skills/symbiotica/references/homophonics.md: no ## Frames section")
 else:
     lines = [l for l in frames.group(1).splitlines() if re.match(r"(\| |- |\d\. |Stegotext characters)", l)]
-    for f in ("website-symbiotica/skill.md", "website-symbiotica/llms.txt"):
+    for f in ("website-symbiotica/llms.txt",):
         text = read(f)
         for line in lines:
             if line not in text:
-                fail(f"{f}: Frames line differs from docs/homophonics.md: {line[:50]}")
+                fail(f"{f}: Frames line differs from skills/symbiotica/references/homophonics.md: {line[:50]}")
+
+# The skill is the only copy of the tools, docs and packet. Every bundled file SKILL.md names
+# must exist, and the site copies (written by tools/build_site.py) must not be in git.
+import subprocess
+skill_md = read("skills/symbiotica/SKILL.md")
+for rel in sorted(set(re.findall(r"`((?:scripts|references|assets)/[\w.-]+)`", skill_md))):
+    if not (ROOT / "skills/symbiotica" / rel).is_file():
+        fail(f"skills/symbiotica/SKILL.md names {rel}, which does not exist")
+for link in (REPO_URL, "https://symbiotica.wibandwob.com/"):
+    if link not in skill_md:
+        fail(f"skills/symbiotica/SKILL.md: missing link {link}")
+tracked = subprocess.run(["git", "ls-files", "website-symbiotica/skill.md", "website-symbiotica/skill", "website-symbiotica/tools"], cwd=ROOT, capture_output=True, text=True).stdout.split()
+for t in tracked:
+    if (ROOT / t).exists():
+        fail(f"{t}: tracked in git, but tools/build_site.py writes it; git rm --cached it")
 
 for e in errors:
     print("FAIL", e)

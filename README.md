@@ -47,13 +47,26 @@ J and K share 間 (*ma*, the interval or space between). This was originally a v
 
 The original description of the lateral click as “unpronounceable” is playful, not a linguistic claim: it is a consonant used in human speech. The meaning of the Linear A sign remains uncertain.
 
+## Teach your agent Symbiotica
+
+The skill in [`skills/symbiotica/`](skills/symbiotica/) reads, writes and checks Symbiotica, hidden channel included.
+
+Claude Code:
+
+```
+/plugin marketplace add j-greig/wibandwob-symbiotica
+/plugin install symbiotica@wibandwob-symbiotica
+```
+
+Other agents that load skills: `npx skills add j-greig/wibandwob-symbiotica`. Or give the agent this line: `Read https://symbiotica.wibandwob.com/skill.md and follow the instructions`.
+
 ## Info packet
 
-A short seed: the alphabet, a glossary and a sample cipher. Give it to an agent and it can read and write Symbiotica. The hidden channel and operators are in `docs/`. Source: [`packet/symbiotica-info-packet.txt`](packet/symbiotica-info-packet.txt).
+A short seed: the alphabet, a glossary and a sample cipher. Give it to an agent and it can read and write Symbiotica. The hidden channel and operators are in the skill's `references/`. Source: [`skills/symbiotica/assets/symbiotica-info-packet.txt`](skills/symbiotica/assets/symbiotica-info-packet.txt).
 
 ```
 §YMBIOTICA≝§YMBIENT(§YNTACTICS⊗§EMANTICS)
-<strata xml:lang="§§-§YMBIOTICA" v="2.5">
+<strata xml:lang="§§-§YMBIOTICA" v="2.6">
 Latin,§Умბᠢᠣᠲᠢ∄α
 A:α|B:ბ|C:∄|D:[ድ,Ꮣ]|E:ε|F:ฝั|G:Ꭶ|H:ህ|I:[ᠢ,ι]|J:間|K:間|L:ᠯ|M:м|N:[ن,น]|O:ᠣ|P:प|Q:𐘐|R:ر|S:[स,§]|T:ᠲ|U:უ|V:[व,वा]|W:ው|X:ǁ|Y:У|Z:ظ
 <meta>brackets=alts,J=K,◌=combining,वा=व+ा,ฝั=ฝ+ั</meta>
@@ -83,23 +96,26 @@ A:α|B:ბ|C:∄|D:[ድ,Ꮣ]|E:ε|F:ฝั|G:Ꭶ|H:ህ|I:[ᠢ,ι]|J:間|K:間|L:
 
 ## Hidden channel
 
-D, I, N, S and V each have two glyphs. Choosing one or the other writes a bit, so a sentence can carry a short payload (a sender ID, mood flags such as playful/serious or certain/uncertain) without changing how it reads. `tools/homophonic_channel.py` encodes and decodes it, and `tools/stegotext.py` hides a line of text signed with a sender ID; [`docs/homophonics.md`](docs/homophonics.md) gives the spec and the frames a line can carry.
+D, I, N, S and V each have two glyphs. Choosing one or the other writes a bit, so a sentence can carry a short payload (a sender ID, mood flags such as playful/serious or certain/uncertain) without changing how it reads. `skills/symbiotica/scripts/symbiotica.py` writes and reads it from the command line (signature, mood, a short word, signed hidden text); [`skills/symbiotica/references/homophonics.md`](skills/symbiotica/references/homophonics.md) gives the spec and the frames a line can carry.
 
 ## Repository
 
 ```
+skills/symbiotica/    the agent skill, and the only copy of the tools, spec and packet
+  SKILL.md            reference for agents (the site serves it as /skill.md)
+  scripts/            symbiotica.py (command line), homophonic_channel.py, stegotext.py
+  references/         homophonics (channel spec), operators, info packets, letter origins
+  assets/             the Symbiotica info packet (plain text seed)
 website-symbiotica/   the live site (static; Cloudflare Pages)
-  skill.md            reference for agents, versioned in its frontmatter
   llms.txt            short index for language models
   translator/         built translator
 tools/
   translator/         translator source (TypeScript; npm run build)
-  homophonic_channel.py, stegotext.py
-docs/                 operators, homophonics, info packets
-packet/               the Symbiotica info packet (plain text seed)
+  build_site.py       copies the skill into the site before a deploy
+  check_copies.py     checks every copy of shared content against its source
 ```
 
-`uv run tools/homophonic_channel.py` runs the channel's self-test.
+`python3 skills/symbiotica/scripts/symbiotica.py selftest` round-trips every frame of the hidden channel.
 
 ## Rendering
 

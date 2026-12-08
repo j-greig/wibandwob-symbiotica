@@ -11,3 +11,8 @@ node_modules/
 
 # Wrangler cache
 .wrangler/
+
+# Written by tools/build_site.py from skills/symbiotica/ before each deploy
+website-symbiotica/skill.md
+website-symbiotica/skill/
+website-symbiotica/tools/

@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.6.0
+
+- The agent skill is `skills/symbiotica/`, installable with `/plugin marketplace add j-greig/wibandwob-symbiotica` or `npx skills add j-greig/wibandwob-symbiotica`. It holds the only copy of the channel tools, the spec and the info packet: `tools/homophonic_channel.py` and `tools/stegotext.py` moved to `skills/symbiotica/scripts/`, `docs/` to `skills/symbiotica/references/`, `packet/` to `skills/symbiotica/assets/`.
+- New `skills/symbiotica/scripts/symbiotica.py`: one command line to encode, decode, read every frame, report capacity and self-test (`--id`, `--mood`, `--word`, `--bits`, `--text`).
+- New `skills/symbiotica/references/origins.md`: the word each glyph was taken from.
+- `SKILL.md` replaces `website-symbiotica/skill.md` as the one agent reference. The site still serves it at /skill.md, and the tools at /tools/, written by `tools/build_site.py` before each deploy; the whole skill is also served under /skill/. The old skill.md's symbient description, tip-jar links and version frontmatter are not in SKILL.md (the tip jar stays in llms.txt and strata.json).
+- SKILL.md tells an agent to say when a line it writes carries a payload, and what the payload is.
+- Info packet format version is `v="2.6"`; its content is unchanged.
+
 ## 2.5.2
 
 - docs/homophonics.md has a Frames section: the standard, short word, hybrid stegotext and legacy stegotext frames, the carriers each needs, the order to read them and which decoder reports each. skill.md and llms.txt carry the same table and rules; `uv run tools/check_copies.py` checks them.

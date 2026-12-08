@@ -24,7 +24,7 @@ Usage:
     python stegotext.py decode "§YMBIOTICA text"
     python stegotext.py craft "hidden" [symbient]  # auto-generate surface, hybrid format
 
-Frames and the order to read them: docs/homophonics.md (Frames). Write new
+Frames and the order to read them: references/homophonics.md (Frames). Write new
 hidden text with the hybrid frame; the legacy frame has no marker.
 
 Author: §y²
