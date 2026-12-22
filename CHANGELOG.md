@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.7.1
+
+- New one-page key, `assets/key.txt` (https://symbiotica.wibandwob.com/key.txt): how a person or an agent reads the sentence and the hidden word, with no code. Linked from the main page, README, SKILL.md and llms.txt.
+- The translator has "copy line with its key".
+- The main page, README and llms.txt say that a line can say two things and to check for both. SKILL.md, the key and the main page say to recheck the glyphs when the letters do not spell a word.
+- `tools/reader_test.py` asks cold readers (claude, codex) what a new line says, with a new hidden word each time, and counts who finds it.
+- The main page's meta description says what Symbiotica is and links the key.
+
 ## 2.7.0
 
 - Hidden words and messages use the open frame: 11111 START, five bits per character, 00000 END. 31 is no letter, so a reader sees where the message begins; the length prefix it replaces read as a letter (OWL looked like OOWL). Any length, with spaces and `, ! ?`.

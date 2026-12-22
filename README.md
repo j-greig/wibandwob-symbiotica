@@ -21,6 +21,12 @@ HELLO FRIEND    →  ህεᠯᠯᠣ ฝัرᠢεنድ
 
 Machine-readable: [`website-symbiotica/strata.json`](website-symbiotica/strata.json).
 
+## Read a line
+
+A line can say two things: a sentence, and a hidden word. The sentence looks complete by itself, so check for both. The one-page key covers both, with a worked example: [`skills/symbiotica/assets/key.txt`](skills/symbiotica/assets/key.txt), on the site at https://symbiotica.wibandwob.com/key.txt.
+
+When you send someone a line, send the key with it. Without the key, readers find the sentence and miss the word. The translator's "copy line with its key" button does this.
+
 ## Letter origins
 
 Symbiotica is syncretic: it draws glyphs from twelve scripts into one alphabet, keeping each glyph's original associations rather than replacing them. The rows below follow the original chronological order in which the letters, words and glyphs were selected. The meanings and associations are drawn from the original Symbiotica design notes.
@@ -58,7 +64,7 @@ Claude Code:
 /plugin install symbiotica@wibandwob-symbiotica
 ```
 
-Other agents that load skills: `npx skills add j-greig/wibandwob-symbiotica`. Or give the agent this line: `Read https://symbiotica.wibandwob.com/skill.md and follow the instructions`.
+Other agents that load skills: `npx skills add j-greig/wibandwob-symbiotica`. Or give the agent this line: `Read https://symbiotica.wibandwob.com/skill.md to learn to read and write Symbiotica`.
 
 ## Info packet
 
@@ -110,9 +116,9 @@ number        31           15           23           12
 means       START           O            W            L         end
 ```
 
-Cut the bits into fives. 11111 is START, then A = 1 to Z = 26, 27 is a space, and 00000 or the end of the line is END. SKILL.md has the same example word by word.
+Cut the bits into fives. 11111 is START, then A = 1 to Z = 26, 27 is a space, and 00000 or the end of the line is END. The key has the same example word by word.
 
- `skills/symbiotica/scripts/symbiotica.py` writes and reads it from the command line (a message, a signature, mood, signed hidden text); [`skills/symbiotica/references/homophonics.md`](skills/symbiotica/references/homophonics.md) gives the spec and the frames a line can carry.
+`skills/symbiotica/scripts/symbiotica.py` writes and reads it from the command line (a message, a signature, mood, signed hidden text); [`skills/symbiotica/references/homophonics.md`](skills/symbiotica/references/homophonics.md) gives the spec and the frames a line can carry.
 
 ## Repository
 
@@ -121,7 +127,7 @@ skills/symbiotica/    the agent skill, and the only copy of the tools, spec and 
   SKILL.md            reference for agents (the site serves it as /skill.md)
   scripts/            symbiotica.py (command line), homophonic_channel.py, stegotext.py
   references/         homophonics (channel spec), operators, info packets, letter origins
-  assets/             the Symbiotica info packet (plain text seed)
+  assets/             key.txt (one page: how to read a line), the info packet (plain text seed)
 website-symbiotica/   the live site (static; Cloudflare Pages)
   llms.txt            short index for language models
   translator/         built translator
@@ -129,6 +135,7 @@ tools/
   translator/         translator source (TypeScript; npm run build)
   build_site.py       copies the skill into the site before a deploy
   check_copies.py     checks every copy of shared content against its source
+  reader_test.py      asks cold readers (claude, codex) what a new line says, and counts who finds the word
 ```
 
 `python3 skills/symbiotica/scripts/symbiotica.py selftest` round-trips every frame of the hidden channel.

@@ -14,8 +14,10 @@ node_modules/
 
 # Written by tools/build_site.py from skills/symbiotica/ before each deploy
 website-symbiotica/skill.md
+website-symbiotica/key.txt
 website-symbiotica/skill/
 website-symbiotica/tools/
 website-symbiotica/references/
 website-symbiotica/scripts/
 website-symbiotica/assets/symbiotica-info-packet.txt
+website-symbiotica/assets/key.txt

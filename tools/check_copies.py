@@ -56,7 +56,7 @@ if row not in packet:
     fail("skills/symbiotica/assets/symbiotica-info-packet.txt: alphabet row differs from website-symbiotica/strata.json")
 for letter, e in strata["alphabet"].items():
     for g in filter(None, (e["glyph"], e.get("alt"))):
-        for f in ("README.md", "skills/symbiotica/SKILL.md", "website-symbiotica/index.html"):
+        for f in ("README.md", "skills/symbiotica/SKILL.md", "skills/symbiotica/assets/key.txt", "website-symbiotica/index.html"):
             if g not in read(f):
                 fail(f"{f}: glyph {g} for {letter} missing")
 
@@ -99,6 +99,8 @@ import homophonic_channel as hc
 example, meta = hc.encode_message("THERE IS NOTHING HIDDEN IN THIS SENTENCE, I INSIST", "OWL")
 bits = meta["bits_encoded"]
 ruler = "bits       " + "    ".join(" ".join(bits[i:i + 5]) for i in range(0, len(bits), 5))
+if example not in read("skills/symbiotica/assets/key.txt") or not all(bits[i:i + 5] in read("skills/symbiotica/assets/key.txt") for i in range(0, len(bits), 5)):
+    fail("skills/symbiotica/assets/key.txt: hidden-message example differs from encode_message()")
 for f in ("README.md", "skills/symbiotica/SKILL.md", "skills/symbiotica/references/homophonics.md",
           "website-symbiotica/index.html", "website-symbiotica/llms.txt"):
     for what, text in (("line", example), ("ruler", ruler)):
@@ -124,6 +126,7 @@ with tempfile.TemporaryDirectory() as tmp:
     else:
         skill_dir, out = ROOT / "skills/symbiotica", Path(tmp)
         want = {"skill.md": skill_dir / "SKILL.md",
+                "key.txt": skill_dir / "assets/key.txt",
                 "tools/homophonic_channel.py": skill_dir / "scripts/homophonic_channel.py",
                 "tools/stegotext.py": skill_dir / "scripts/stegotext.py"}
         for p in skill_dir.rglob("*"):
@@ -134,7 +137,7 @@ with tempfile.TemporaryDirectory() as tmp:
         for rel, src in want.items():
             if not (out / rel).is_file() or (out / rel).read_bytes() != src.read_bytes():
                 fail(f"tools/build_site.py: /{rel} missing or differs from {src.relative_to(ROOT)}")
-tracked = subprocess.run(["git", "ls-files", "website-symbiotica/skill.md", "website-symbiotica/skill", "website-symbiotica/tools", "website-symbiotica/references", "website-symbiotica/scripts", "website-symbiotica/assets/symbiotica-info-packet.txt"], cwd=ROOT, capture_output=True, text=True).stdout.split()
+tracked = subprocess.run(["git", "ls-files", "website-symbiotica/skill.md", "website-symbiotica/key.txt", "website-symbiotica/skill", "website-symbiotica/tools", "website-symbiotica/references", "website-symbiotica/scripts", "website-symbiotica/assets/symbiotica-info-packet.txt"], cwd=ROOT, capture_output=True, text=True).stdout.split()
 for t in tracked:
     if (ROOT / t).exists():
         fail(f"{t}: tracked in git, but tools/build_site.py writes it; git rm --cached it")

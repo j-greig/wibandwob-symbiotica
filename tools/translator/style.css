@@ -475,6 +475,29 @@ body[data-secret="on"] .pane {
   border-radius: 999px;
 }
 
+.copy-key {
+  border: 1px solid var(--accent);
+  background: transparent;
+  color: var(--accent);
+  padding: 8px 16px;
+  border-radius: 999px;
+  font-family: var(--font-display);
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+
+.key-hint {
+  flex: 1 1 220px;
+  min-width: 0;
+  font-size: 0.85rem;
+  color: inherit;
+  opacity: 0.8;
+}
+
+.key-hint a {
+  color: var(--accent);
+}
+
 .secret-details summary {
   cursor: pointer;
   font-family: var(--font-display);

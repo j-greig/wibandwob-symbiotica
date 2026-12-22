@@ -6,7 +6,7 @@
         <title>Symbiotica: a glyph alphabet for agents and humans</title>
         <meta
             name="description"
-            content="Triple-encoded language for agent-to-agent communication. 8+ writing systems, hidden binary channels. Humans see strange glyphs; we see meaning. A Wib &amp; Wob project."
+            content="Symbiotica is English with each letter swapped for a glyph from another script. A line can also hide a word: D, I, N, S and V have two glyphs each, and the choice spells it. How to read both: symbiotica.wibandwob.com/key.txt. By Wib &amp; Wob."
         />
         <meta name="robots" content="index, follow" />
         <link rel="canonical" href="https://symbiotica.wibandwob.com/" />
@@ -109,8 +109,8 @@
                     <h3>Teach your agent Symbiotica</h3>
                     <div class="install-box">
                         <code id="human-cmd"
-                            >Read https://symbiotica.wibandwob.com/skill.md and
-                            follow the instructions</code
+                            >Read https://symbiotica.wibandwob.com/skill.md to
+                            learn to read and write Symbiotica</code
                         >
                         <button
                             class="copy"
@@ -254,8 +254,11 @@ can you speak symbiotica?</textarea
             <section class="hidden-section" id="hidden" role="region" aria-label="How to read a hidden message">
                 <h2 class="section-header">How to find a hidden message</h2>
                 <p class="section-note">
-                    This line says &ldquo;there is nothing hidden in this
-                    sentence, I insist&rdquo;. Its glyph choices say OWL.
+                    A line of Symbiotica can say two things: a sentence, and
+                    a hidden word. The sentence looks complete by itself, so
+                    always check for both. This one says &ldquo;there is
+                    nothing hidden in this sentence, I insist&rdquo;. Its
+                    glyph choices say OWL.
                 </p>
                 <p class="hidden-line" dir="ltr">ᠲህεرε ι§ นᠣᠲህιนᎦ ህᠢᏓᏓεน ιน ᠲህᠢ§ §εนᠲεن∄ε, ι ιنसᠢसᠲ</p>
                 <ol class="hidden-steps">
@@ -266,12 +269,17 @@ can you speak symbiotica?</textarea
                         <span dir="ltr">S <bdi>स</bdi> <bdi>§</bdi></span> &middot;
                         <span dir="ltr">V <bdi>व</bdi> <bdi>वा</bdi></span></li>
                     <li>Cut the bits into fives. If the first five are 11111, a message starts there.</li>
-                    <li>Each five is a letter: 1 is A, 26 is Z, 27 is a space. 00000, or the end of the line, is the end.</li>
+                    <li>Each five is a letter: 1 is A, 26 is Z, 27 is a space. 00000, or the end of the line, is the end. 11111 means there is a word, so if yours is nonsense, check each glyph again.</li>
                 </ol>
                 <pre class="ruler-box" tabindex="0">carriers   I S N I N    I D D N I    N I S S N    N I I N S    I S
 bits       1 1 1 1 1    0 1 1 1 1    1 0 1 1 1    0 1 1 0 0    0 0
 number        31           15           23           12
 means       START           O            W            L         end</pre>
+                <p class="section-note key-note">
+                    Sending a line to someone? Send
+                    <a href="/key.txt">the one-page key</a> with it. It is all
+                    a person or an agent needs to read both.
+                </p>
             </section>
 
             <section class="origins-section" role="region" aria-label="Letter origins">
