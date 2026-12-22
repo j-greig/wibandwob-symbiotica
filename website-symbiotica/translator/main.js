@@ -1,4 +1,4 @@
-import { decodeSymbioticaToLatin, encodeLatinToSymbiotica, encodeLatinToSymbioticaHomophonic, decodeHomophonicPayload, decodeStegotextPayload, payloadAsLetters, getHomophonicBitForToken, splitSymbioticaTokens, } from "./translator.js";
+import { decodeSymbioticaToLatin, encodeLatinToSymbiotica, encodeLatinToSymbioticaHomophonic, encodeMessage, decodeHomophonicPayload, decodeStegotextPayload, payloadAsLetters, getHomophonicBitForToken, splitSymbioticaTokens, } from "./translator.js";
 const MAX_WORDS = 1000;
 function getEl(selector) {
     const el = document.querySelector(selector);
@@ -26,8 +26,12 @@ const payloadLetters = getEl("#payloadLetters");
 function wordOf(bits) {
     return bits.length >= 10 ? payloadAsLetters(bits) : null;
 }
-function setPayloadOutput(bits) {
-    payloadOutput.value = bits;
+function setPayloadOutput(bits, message) {
+    payloadOutput.value = message ?? bits;
+    if (message) {
+        payloadLetters.hidden = true;
+        return;
+    }
     // Five bits name a signer; ten or more in fives can spell a word.
     const reading = bits.length === 5 ? SYMBIENT_CODES[bits] : wordOf(bits);
     payloadLetters.textContent = reading ? `= ${reading}` : "";
@@ -130,10 +134,17 @@ function clearChannelReadouts() {
 function countCarriers(symbiotica) {
     return splitSymbioticaTokens(symbiotica).filter((token) => getHomophonicBitForToken(token) !== undefined).length;
 }
-function normalizePayload(raw) {
-    const cleaned = raw.replace(/\s+/g, "");
-    const stripped = cleaned.replace(/[^01]/g, "");
-    return { bits: stripped, hadInvalid: cleaned !== stripped };
+/** What the payload box asks for: 0s and 1s are raw bits, anything else is a message to spell. */
+function readPayloadInput(raw) {
+    const compact = raw.replace(/\s+/g, "");
+    return /^[01]*$/.test(compact)
+        ? { bits: compact, message: "" }
+        : { bits: "", message: raw.trim().replace(/\s+/g, " ") };
+}
+/** One group of 5 per letter: "11111 START · 01111 O · 10111 W · 01100 L · END". */
+function spellOut(rawBits, message) {
+    const letters = Array.from(message).map((char, i) => `${rawBits.slice(5 + 5 * i, 10 + 5 * i)} ${char === " " ? "space" : char}`);
+    return ["11111 START", ...letters, "END"].join(" · ");
 }
 function buildSymbioticaPreviewTokens(text) {
     return splitSymbioticaTokens(text).map((token) => {
@@ -206,24 +217,28 @@ function signerLabel(payload) {
     }
     return "NONE";
 }
-function renderPayloadSummary(rawBits, lengthPrefix, payload, declaredLength, truncated, noteText) {
+function renderPayloadSummary(rawBits, lengthPrefix, payload, declaredLength, truncated, noteText, message) {
     const signer = signerLabel(payload);
     const consumed = lengthPrefix.length === 5 ? `${5 + declaredLength} bits` : "0 bits";
     const legend = document.createElement("div");
     legend.className = "payload-legend";
     legend.innerHTML = `
-    <span class="legend-item"><span class="legend-swatch bit-prefix"></span>prefix</span>
-    <span class="legend-item"><span class="legend-swatch bit-payload"></span>payload</span>
+    <span class="legend-item"><span class="legend-swatch bit-prefix"></span>${message ? "start" : "prefix"}</span>
+    <span class="legend-item"><span class="legend-swatch bit-payload"></span>${message ? "message" : "payload"}</span>
     <span class="legend-item"><span class="legend-swatch bit-padding"></span>padding</span>
   `;
-    const rows = [
+    const rows = (message ? [
+        { label: "raw bits", value: rawBits },
+        { label: "read in fives", value: spellOut(rawBits, message) },
+        { label: "message", value: message },
+    ] : [
         { label: "raw bits", value: rawBits || "-----" },
         { label: "length prefix", value: lengthPrefix || "-----" },
         { label: "payload", value: payload || "-----" },
         ...(wordOf(payload) ? [{ label: "as letters", value: wordOf(payload) }] : []),
         { label: "signer", value: signer },
         { label: "consumed", value: consumed },
-    ].map(({ label, value }) => {
+    ]).map(({ label, value }) => {
         const row = document.createElement("div");
         row.className = "payload-row";
         const labelSpan = document.createElement("span");
@@ -242,6 +257,16 @@ function renderPayloadSummary(rawBits, lengthPrefix, payload, declaredLength, tr
         : noteText;
     payloadSummary.replaceChildren(legend, ...rows, note);
 }
+/** Readouts for a line that carries a spelled message (START, letters, END). */
+function showMessage(symbiotica, message, rawBits, carriers) {
+    const messageBits = 5 * message.length;
+    setPayloadOutput("", message);
+    hideStegotext();
+    capacity.textContent = `carriers: ${carriers} | bits: ${5 + messageBits}`;
+    signerBadge.textContent = `hidden: ${message}`;
+    renderChannelPreview(buildSymbioticaPreviewTokens(symbiotica), 5 + messageBits - 1, messageBits);
+    renderPayloadSummary(rawBits, "", "", 0, false, "11111 starts the message. A = 1 ... Z = 26, 27 is a space. 00000 or the end of the line ends it.", message);
+}
 function translateFrom(side) {
     if (isSyncing) {
         return;
@@ -259,12 +284,8 @@ function translateFrom(side) {
     let output = "";
     const secretEnabled = secretModeToggle.checked;
     if (secretEnabled) {
-        const { bits, hadInvalid } = normalizePayload(payloadInput.value);
-        hasPayloadIntent = bits.length > 0;
-        if (hadInvalid) {
-            payloadInput.value = bits;
-            setStatus("Payload accepts only 0 or 1. Invalid characters removed.", "error", 1800);
-        }
+        const { bits, message } = readPayloadInput(payloadInput.value);
+        hasPayloadIntent = bits.length > 0 || message.length > 0;
         if (sourceLang === "english") {
             // No payload, or a payload that cannot be embedded: show the plain
             // encoding with empty readouts, never the previous result.
@@ -275,6 +296,18 @@ function translateFrom(side) {
             };
             if (!hasPayloadIntent) {
                 showPlain();
+            }
+            else if (message) {
+                try {
+                    const encoded = encodeMessage(source.value, message);
+                    output = encoded.encodedText;
+                    showMessage(output, encoded.message, encoded.bitsEncoded, encoded.carriersTotal);
+                }
+                catch (err) {
+                    const text = err instanceof Error ? err.message : "Secret channel failed.";
+                    showPlain();
+                    setStatus(`${text} Shown without a message.`, "error");
+                }
             }
             else {
                 try {
@@ -304,32 +337,37 @@ function translateFrom(side) {
                 jkPreference: jkPreferenceSelect.value,
                 strict: false,
             });
-            setPayloadOutput(decoded.payload);
-            capacity.textContent = `carriers: ${decoded.metadata.carriersFound} | bits: ${decoded.metadata.declaredLength}`;
-            // Use stegotext symbient if available (hybrid format), else standard signer
-            signerBadge.textContent = badgeLabel(decoded.payload, stegoResult.symbient ?? undefined);
-            if (decoded.metadata.truncated) {
-                setStatus("Payload truncated; declared length exceeds available bits.", "error");
-            }
-            // Display stegotext results if hidden text found
-            if (stegoResult.hidden) {
-                stegotextResults.hidden = false;
-                stegotextHidden.textContent = stegoResult.hidden;
-                stegotextFormat.textContent = stegoResult.format;
+            if (decoded.metadata.message) {
+                showMessage(source.value, decoded.metadata.message, decoded.metadata.rawBits, decoded.metadata.carriersFound);
             }
             else {
-                hideStegotext();
+                setPayloadOutput(decoded.payload);
+                capacity.textContent = `carriers: ${decoded.metadata.carriersFound} | bits: ${decoded.metadata.declaredLength}`;
+                // Use stegotext symbient if available (hybrid format), else standard signer
+                signerBadge.textContent = badgeLabel(decoded.payload, stegoResult.symbient ?? undefined);
+                if (decoded.metadata.truncated) {
+                    setStatus("Payload truncated; declared length exceeds available bits.", "error");
+                }
+                // Display stegotext results if hidden text found
+                if (stegoResult.hidden) {
+                    stegotextResults.hidden = false;
+                    stegotextHidden.textContent = stegoResult.hidden;
+                    stegotextFormat.textContent = stegoResult.format;
+                }
+                else {
+                    hideStegotext();
+                }
+                renderChannelPreview(buildSymbioticaPreviewTokens(source.value), decoded.metadata.truncated
+                    ? undefined
+                    : decoded.metadata.declaredLength > 0
+                        ? 5 + decoded.metadata.declaredLength - 1
+                        : 4, decoded.metadata.declaredLength);
+                renderPayloadSummary(decoded.metadata.rawBits, decoded.metadata.lengthPrefix, decoded.payload, decoded.metadata.declaredLength, decoded.metadata.truncated, stegoResult.hidden
+                    ? `stegotext: ${stegoResult.format} format detected.`
+                    : decoded.metadata.rawBits.length < 5
+                        ? "fewer than 5 carrier glyphs: no length prefix, no payload."
+                        : "payload ends after length prefix plus declared length.");
             }
-            renderChannelPreview(buildSymbioticaPreviewTokens(source.value), decoded.metadata.truncated
-                ? undefined
-                : decoded.metadata.declaredLength > 0
-                    ? 5 + decoded.metadata.declaredLength - 1
-                    : 4, decoded.metadata.declaredLength);
-            renderPayloadSummary(decoded.metadata.rawBits, decoded.metadata.lengthPrefix, decoded.payload, decoded.metadata.declaredLength, decoded.metadata.truncated, stegoResult.hidden
-                ? `stegotext: ${stegoResult.format} format detected.`
-                : decoded.metadata.rawBits.length < 5
-                    ? "fewer than 5 carrier glyphs: no length prefix, no payload."
-                    : "payload ends after length prefix plus declared length.");
         }
     }
     else {
@@ -384,7 +422,7 @@ payloadInput.addEventListener("input", () => {
     // A payload is embedded while encoding, so encode from the English pane
     // even if the Symbiotica pane was edited last.
     const englishText = leftLang === "english" ? leftText : rightText;
-    if (normalizePayload(payloadInput.value).bits && englishText.value.trim()) {
+    if (payloadInput.value.trim() && englishText.value.trim()) {
         lastEdited = leftLang === "english" ? "left" : "right";
     }
     translateFrom(lastEdited);

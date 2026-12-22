@@ -5,3 +5,19 @@
 /skill/scripts/*.py
   Content-Type: text/plain; charset=utf-8
   Cache-Control: public, max-age=3600
+
+/skill.md
+  ! Content-Type
+  Content-Type: text/plain; charset=utf-8
+
+/skill/*.md
+  ! Content-Type
+  Content-Type: text/plain; charset=utf-8
+
+/references/*.md
+  ! Content-Type
+  Content-Type: text/plain; charset=utf-8
+
+/scripts/*.py
+  Content-Type: text/plain; charset=utf-8
+  Cache-Control: public, max-age=3600

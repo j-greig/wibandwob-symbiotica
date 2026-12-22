@@ -136,6 +136,15 @@ const B2C = Object.fromEntries(Object.entries(C2B).map(([k,v])=>[v,k]));
 const pad = (n,w)=> n.toString(2).padStart(w,'0');
 const textToBits = t => [...t.toUpperCase()].map(c=> pad(C2B[c] ?? 0,5)).join('');
 const bitsToText = b => { let s=''; for(let i=0;i+5<=b.length;i+=5) s+= B2C[parseInt(b.slice(i,i+5),2)] ?? '?'; return s; };
+// open frame: 11111 START, letters (27 = space, 28-30 = , ! ?), 00000 END. Same rule as read_message in homophonic_channel.py
+const OPEN = '\0ABCDEFGHIJKLMNOPQRSTUVWXYZ ,!?';
+const openText = t => [...t.toUpperCase()].map(c=> OPEN.indexOf(c) > 0 ? c : ' ').join('').trim();
+const openRead = b => {
+  if (!b.startsWith('11111')) return '';
+  let s='', i=5;
+  for (; i+5<=b.length && b.slice(i,i+5)!=='00000'; i+=5) { const c=OPEN[parseInt(b.slice(i,i+5),2)]; if (!c) return ''; s+=c; }
+  return b.slice(i).includes('1') || s.length<2 || s!==s.trim() ? '' : s;
+};
 const countCarriers = t => [...t.toUpperCase()].filter(c=> c in CARRIER).length;
 
 // decode glyph table (longest glyph first for वा / ฝั / 𐘐)
@@ -152,7 +161,7 @@ function buildPayload(secret, signas) {
   const hb = textToBits(secret);
   if (signas && signas in NAMES)
     return pad(5,5) + pad(NAMES[signas],5) + pad(secret.length,8) + hb; // hybrid
-  return pad(secret.length,8) + hb;                                     // legacy
+  return '11111' + [...openText(secret)].map(c=> pad(OPEN.indexOf(c),5)).join('') + '00000'; // open
 }
 
 function autopadCover(cover, need) {
@@ -170,7 +179,7 @@ function encode() {
   let cover = document.getElementById('cover').value;
   const full = buildPayload(secret, signas);
   const need = full.length;
-  const headerBits = signas ? 18 : 8;
+  const headerBits = signas ? 18 : 5;
 
   // capacity / auto-pad
   let padded = 0, avail = countCarriers(cover);
@@ -188,7 +197,7 @@ function encode() {
     if (U in CARRIER) {
       let bit, cls;
       if (ci < full.length) { bit = +full[ci]; cls = bit ? 'b1' : 'b0'; }
-      else { bit = Math.random()<0.5?0:1; cls = (bit?'b1':'b0')+' pad'; }
+      else { bit = signas && Math.random()<0.5 ? 1 : 0; cls = (bit?'b1':'b0')+' pad'; }
       html += `<span class="${cls}">${CARRIER[U][bit]}</span>`;
       ci++;
     } else if (U in FULL) html += `<span class="cover">${FULL[U]}</span>`;
@@ -208,12 +217,12 @@ function encode() {
 
   // bit readout: header (dim) + 5-bit char groups
   const hdr = full.slice(0, headerBits);
-  let groups = `<span class="bitgroup"><span class="h">[hdr ${hdr}]</span> `;
+  let groups = `<span class="bitgroup"><span class="h">[${signas ? 'hdr' : 'START'} ${hdr}]</span> `;
   let reads = '';
   for (let i=headerBits; i+5<=full.length; i+=5) {
     const g = full.slice(i,i+5);
     groups += `<span class="c">${g}</span> `;
-    reads += (B2C[parseInt(g,2)] ?? '?') + ' ';
+    reads += (signas ? B2C[parseInt(g,2)] ?? '?' : g==='00000' ? 'END' : OPEN[parseInt(g,2)]) + ' ';
   }
   groups += '</span>';
   document.getElementById('bits').innerHTML =
@@ -235,7 +244,9 @@ function decode() {
   }
   document.getElementById('decSurface').textContent = latin || '…';
   let hidden='', who=null, fmt='legacy';
-  if (bits.length >= 8) {
+  const opened = openRead(bits);
+  if (opened) { hidden = opened; fmt = 'open'; }
+  else if (bits.length >= 8) {
     const first5 = parseInt(bits.slice(0,5),2);
     if (first5===5 && bits.length>=18) {
       fmt='hybrid'; who = IDS[parseInt(bits.slice(5,10),2)] ?? null;

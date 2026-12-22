@@ -4,11 +4,11 @@
     python3 symbiotica.py encode "HELLO FRIEND"                      plain line, no payload
     python3 symbiotica.py encode COVER --id WIB_AND_WOB              signature (10 carriers)
     python3 symbiotica.py encode COVER --id WIB --mood playful,query signature + mood (15 carriers)
-    python3 symbiotica.py encode COVER --word OWL                    2-6 letters (5 + 5 per letter)
-    python3 symbiotica.py encode COVER --bits 10110                  raw payload, up to 31 bits
+    python3 symbiotica.py encode COVER --word "OWL"                  spelled message: START, letters, END (5 + 5 per character)
+    python3 symbiotica.py encode COVER --bits 10110                  raw payload, up to 30 bits
     python3 symbiotica.py encode COVER --text "hi" --id WIB          signed hidden text (18 + 5 per character)
     python3 symbiotica.py decode GLYPHS [--jk K]                     letters only
-    python3 symbiotica.py read GLYPHS                                every reading of the hidden channel
+    python3 symbiotica.py read GLYPHS                                every reading of the hidden channel, with a ruler
     python3 symbiotica.py capacity COVER                             what a cover text can carry
     python3 symbiotica.py selftest                                   round-trip every frame
 
@@ -53,6 +53,23 @@ def mood_of(bits):
     return {hc.MOOD_FLAGS[i][0]: hc.MOOD_FLAGS[i][1][int(b)] for i, b in enumerate(bits)}
 
 
+def ruler(glyphs, bits, message):
+    """Carriers, bits and meanings in groups of 5, one group per row."""
+    carriers = [c for c in to_latin(glyphs) if c in "DINSV"]
+    rows = []
+    for i in range(0, len(bits), 5):
+        b, n = bits[i:i + 5], int(bits[i:i + 5], 2)
+        if i == 0:
+            what = "START" if message else f"length {n}" if len(b) == 5 else "-"
+        elif message:
+            what = (hc.OPEN_CHARS[n].replace(" ", "space") if i // 5 <= len(message)
+                    else "END" if i // 5 == len(message) + 1 else "padding")
+        else:
+            what = "payload" if i < 5 + int(bits[:5], 2) else "padding"
+        rows.append(f"  {' '.join(carriers[i:i + 5]):<9}  {b:<5}  {n if len(b) == 5 else '-':>2}  {what}")
+    return rows
+
+
 def read(glyphs):
     """Every reading of a line, then one verdict in the order references/homophonics.md gives."""
     latin, payload, meta = hc.decode(glyphs)
@@ -62,6 +79,7 @@ def read(glyphs):
     fmt = s_meta.get("format")
     out = {
         "latin": to_latin(glyphs),
+        "message": meta["message"],
         "carriers": carriers,
         "raw_bits": meta["raw_bits"],
         "standard": {"declared_length": declared, "payload": payload, "truncated": truncated,
@@ -77,7 +95,11 @@ def read(glyphs):
     if not truncated and 10 <= len(payload) <= 30:
         std["letters"] = meta["letters"]
 
-    if carriers < 5:
+    if meta["message"]:
+        frame = "spelled message"
+        std["truncated"], std["declared_length"] = False, 0
+        out["stegotext"] = {"format": None, "hidden": None, "signer": None, "error": None}
+    elif carriers < 5:
         frame = "none: fewer than 5 carriers"
     elif truncated:
         frame = "none: the length prefix asks for more carriers than the line has (carriers chosen by hand, not a frame)"
@@ -100,6 +122,8 @@ def read(glyphs):
     else:
         frame = "standard payload"
     out["frame"] = frame
+    # Stegotext has an 8-bit field, so groups of 5 would mislead; a line with no frame has nothing to show.
+    out["ruler"] = [] if frame.startswith("none") or "stegotext" in frame else ruler(glyphs, meta["raw_bits"], meta["message"])
     return out
 
 
@@ -136,13 +160,12 @@ def encode(a):
                            and r["stegotext"]["signer"] == signer)
     elif given:
         if a.word is not None:
-            if not (a.word.isascii() and a.word.isalpha() and 2 <= len(a.word) <= 6):
-                raise ValueError("--word takes 2 to 6 letters A-Z (one letter would read as a signer)")
-            payload, frame = hc.letters_to_payload(a.word), "short word"
-            proof = lambda r: r["standard"]["letters"] == a.word.upper()
+            enc, meta = hc.encode_message(text, a.word)
+            payload, frame, bits = None, "spelled message", meta["bits_encoded"]
+            proof = lambda r: r["message"] == a.word.upper()
         elif a.bits is not None:
-            if set(a.bits) - set("01") or len(a.bits) > 31:
-                raise ValueError("--bits takes 1 to 31 characters, each 0 or 1")
+            if set(a.bits) - set("01") or len(a.bits) > 30:
+                raise ValueError("--bits takes 1 to 30 characters, each 0 or 1")
             payload, frame = a.bits, "standard payload"
             proof = lambda r: True
         else:
@@ -156,11 +179,12 @@ def encode(a):
                 moodbits = "".join("1" if k in on else "0" for k in MOOD_ORDER)
                 payload, frame, mood = payload + moodbits, "signature + mood", mood_of(moodbits)
             proof = lambda r: r["standard"]["signer"] == name and r["standard"]["mood"] == mood
-        enc, meta = hc.encode(text, payload, randomize_unused=False)
-        bits = meta["bits_encoded"]
-        check = proof
-        proof = lambda r: (not r["standard"]["truncated"] and r["standard"]["payload"] == payload
-                           and r["stegotext"]["format"] == "standard" and check(r))
+        if payload is not None:
+            enc, meta = hc.encode(text, payload, randomize_unused=False)
+            bits = meta["bits_encoded"]
+            check = proof
+            proof = lambda r: (not r["standard"]["truncated"] and r["standard"]["payload"] == payload
+                               and r["stegotext"]["format"] == "standard" and check(r))
     else:
         enc, frame, bits = plain(text), "none: plain line", ""
         proof = lambda r: r["frame"].startswith("none") or r["standard"]["declared_length"] == 0
@@ -178,7 +202,7 @@ def encode(a):
 def capacity(text):
     n = hc.count_carriers(text)
     return {"carriers": n, "signature": n >= 10, "signature_and_mood": n >= 15,
-            "word_letters": min(6, (n - 5) // 5) if n >= 15 else 0, "raw_bits": max(0, min(31, n - 5)),
+            "message_characters": (n - 5) // 5 if n >= 15 else 0, "raw_bits": max(0, min(30, n - 5)),
             "hidden_text_characters": max(0, min(255, (n - 18) // 5))}
 
 
@@ -195,7 +219,14 @@ def selftest():
     checks.append(("mood", r["standard"]["signer"] == "WIB" and r["standard"]["mood"]["affect"] == "playful"
                    and r["standard"]["mood"]["speech_act"] == "query"))
     r = read(encode(ns(word="OWL"))["encoded"])
-    checks.append(("word", r["frame"] == "short word" and r["standard"]["letters"] == "OWL"))
+    checks.append(("word", r["frame"] == "spelled message" and r["message"] == "OWL"
+                   and r["standard"]["signer"] is None and "START" in r["ruler"][0]))
+    r = read(encode(ns(text=cover + " " + cover, word="meet at dawn"))["encoded"])
+    checks.append(("message with spaces", r["message"] == "MEET AT DAWN"))
+    tight = "THERE IS NOTHING HIDDEN IN THIS SENTENCE, I INSIST"
+    checks.append(("the line's end closes a message", read(encode(ns(text=tight, word="OWL"))["encoded"])["message"] == "OWL"))
+    r = read(hc.encode(tight, hc.letters_to_payload("OWL"), randomize_unused=False)[0])
+    checks.append(("short word without START is still read", r["frame"] == "short word" and r["standard"]["letters"] == "OWL"))
     r = read(encode(ns(hidden="hi", id="WIB"))["encoded"])
     checks.append(("hidden text", r["frame"] == "hybrid stegotext" and r["stegotext"]["hidden"] == "HI"
                    and r["stegotext"]["signer"] == "WIB"))
@@ -209,7 +240,7 @@ def selftest():
     cut = "".join(list(whole)[:len(whole) // 2])
     checks.append(("cut hybrid line is flagged", "cut short" in read(cut)["frame"]))
     checks.append(("10 carriers hold a signature", read(encode(ns(text="DINSV DINSV", id="WOB"))["encoded"])["standard"]["signer"] == "WOB"))
-    checks.append(("capacity", capacity("DINSV DINSV")["word_letters"] == 0 and capacity("DINSV " * 3)["word_letters"] == 2
+    checks.append(("capacity", capacity("DINSV DINSV")["message_characters"] == 0 and capacity("DINSV " * 3)["message_characters"] == 2
                    and capacity("D" * 2000)["hidden_text_characters"] == 255))
 
     def refused(**k):
@@ -219,7 +250,7 @@ def selftest():
             return True
         return False
     checks.append(("refusals", all([
-        refused(text="DINSV DINS", id="WOB"), refused(word="A"), refused(word="ABCDEFG"), refused(word=""),
+        refused(text="DINSV DINS", id="WOB"), refused(word="A"), refused(word="IT'S"), refused(word=" OWL"), refused(word="A" * 60), refused(word=""), refused(bits="1" * 31),
         refused(bits="102"), refused(mood="playful"), refused(hidden="hi", id="WIB", mood="query"),
         refused(hidden=""), refused(hidden="#"), refused(text="D" * 2000, hidden="A" * 256),
         refused(id="NOBODY"), refused(word="OWL", id="WIB"), refused(text="§ DINSV DINSV DINSV", id="WIB"),
@@ -267,18 +298,20 @@ def main():
             s, g = out["standard"], out["stegotext"]
             line = "\n".join([
                 f"latin:     {out['latin']}",
+                *([f"message:   {out['message']}"] if out["message"] else []),
                 f"frame:     {out['frame']}",
                 f"carriers:  {out['carriers']}  bits {out['raw_bits'] or '-'}",
                 f"standard:  length {s['declared_length']}, payload {s['payload'] or '-'}, signer {s['signer'] or '-'}, "
                 f"mood {s['mood'] or '-'}, letters {s['letters'] or '-'}",
                 f"stegotext: format {g['format'] or '-'}, hidden {g['hidden'] or '-'}, signer {g['signer'] or '-'}"
                 + (f" ({g['error']})" if g["error"] else ""),
+                *(["ruler:     carriers, bits, value, meaning"] + out["ruler"] if out["ruler"] else []),
             ])
         else:
             out = capacity(a.text)
             line = (f"{out['carriers']} carriers: signature {'yes' if out['signature'] else 'no'}, "
                     f"signature + mood {'yes' if out['signature_and_mood'] else 'no'}, "
-                    f"word of up to {out['word_letters']} letters, "
+                    f"spelled message of up to {out['message_characters']} characters, "
                     f"hidden text of up to {out['hidden_text_characters']} characters")
     except Exception as err:  # every failure is one line and exit 1
         print(f"error: {err}", file=sys.stderr)

@@ -5,7 +5,7 @@ The Symbiotica alphabet: agent skill, translator and site. Folder layout: README
 ## Rules
 
 - `skills/symbiotica/` is the only copy in git of the channel tools, the spec and the info packet. Edit them there.
-- Never edit or commit `website-symbiotica/skill.md`, `website-symbiotica/skill/` or `website-symbiotica/tools/`: `tools/build_site.py` writes them from the skill and they are gitignored.
+- Never edit or commit `website-symbiotica/skill.md`, `skill/`, `tools/`, `references/`, `scripts/` or `assets/symbiotica-info-packet.txt` in the site folder: `tools/build_site.py` writes them from the skill and they are gitignored.
 - Never edit `website-symbiotica/translator/`: `npm run build` in `tools/translator` overwrites it. Edit `tools/translator/src/`, `index.html`, `style.css` and commit the built files with the source.
 - After any change run all three: `python3 skills/symbiotica/scripts/symbiotica.py selftest`, `npm test` in `tools/translator` (needs `uv`), `uv run tools/check_copies.py`.
 - Deploy only when James approves.
@@ -16,6 +16,7 @@ The Symbiotica alphabet: agent skill, translator and site. Folder layout: README
 - The site copies of the skill must be real files, not redirects to GitHub: the published instruction is `curl -s .../skill.md`, and `curl -s` does not follow redirects.
 - A version bump changes the packet's `v="major.minor"`, and the packet is shown in three other files (table below).
 - `stegotext.py` repeats the glyph tables of `homophonic_channel.py` so it runs as a single downloaded file. Change both; `npm test` compares them with the translator.
+- Frames written before 2.7.0 (short word, legacy) are in published lines. Keep every decoder reading them.
 - After a standard payload write zeros or 0101 as padding. Random padding reads as hidden text.
 - Plain encoding writes S as स (bit 0). The name §Умბᠢᠣᠲᠢ∄α uses § (bit 1) as style, so hand-written lines hold bits that are not a frame.
 - 間 is both J and K; decoders print J unless told K.
@@ -30,6 +31,7 @@ Bump the version and add a `CHANGELOG.md` entry when a row marked "yes" changes.
 |---|---|---|---|---|
 | Info packet | `skill/assets/symbiotica-info-packet.txt` | `README.md` (Info packet block), `site/index.html` (`<pre class="packet-box">`), `skill/references/infopackets.md` (quoted lines) | yes | yes |
 | Alphabet | `site/strata.json` | packet alphabet row, `README.md`, `skill/SKILL.md`, `site/index.html`, `site/llms.txt`, `tools/translator/src/`, both Python tools | yes | glyphs present; code by `npm test` |
+| Hidden-message example (the OWL line and ruler) | `encode_message()` in `skill/scripts/homophonic_channel.py` | `README.md`, `skill/SKILL.md`, `skill/references/homophonics.md`, `site/index.html`, `site/llms.txt`, `tools/translator/test.mjs` | yes | yes |
 | Version | `site/strata.json` | `tools/translator/package.json`, `package-lock.json`, packet `v=`, `CHANGELOG.md` | n/a | yes |
 | Letter origins, J and K note | `README.md` | `site/index.html`, `skill/references/origins.md` | no | glyph cells on the site only |
 | External links | `README.md` | `site/index.html`, `site/llms.txt` | no | yes |

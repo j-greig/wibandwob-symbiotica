@@ -1005,3 +1005,35 @@ pre.packet-box {
     margin: 0 0 18px auto;
   }
 }
+
+/* How to find a hidden message */
+.hidden-section {
+  margin-bottom: 32px;
+}
+
+.hidden-line {
+  margin: 0 0 16px;
+  font-size: 1.25rem;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+
+.hidden-steps {
+  margin: 0 0 16px;
+  padding-left: 1.4em;
+  font-size: 0.9rem;
+  line-height: 1.6;
+}
+
+.ruler-box {
+  margin: 0;
+  padding: 20px;
+  border-radius: 12px;
+  background: var(--ink);
+  color: #e8e4dc;
+  font-family: "SFMono-Regular", "Menlo", "Monaco", "Courier New", monospace;
+  font-size: 0.8rem;
+  line-height: 1.6;
+  overflow-x: auto;
+  white-space: pre;
+}

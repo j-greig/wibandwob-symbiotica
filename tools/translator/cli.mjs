@@ -1,10 +1,11 @@
 #!/usr/bin/env node
 // Symbiotica channel CLI over the built translator (website-symbiotica/translator/translator.js).
 // Run from tools/translator: node cli.mjs <command> [--json]   (npm run build first after editing src/)
-//   encode <text> [--bits B | --word W | --id NAME] [--padding alt|zero|random] [--keep-operators]   standard frame [5-bit length][payload]
+//   encode <cover> --word W   spelled message: START, letters, END; needs 5 + 5 carriers per character
+//   encode <text> [--bits B | --id NAME] [--padding alt|zero|random] [--keep-operators]   standard frame [5-bit length][payload]
 //   encode <cover> --text T [--id NAME] [--padding alt|zero|random]   hybrid stegotext frame signed NAME (default ANONYMOUS); needs 18 + 5 carriers per character
 //   decode <glyphs> [--operators letters|auto|preserve] [--jk J|K]
-//   read <glyphs> [--force-legacy]   every reading: standard (prefix, payload, signer, letters) and stegotext (format, hidden, signer); --force-legacy adds the legacy frame, labelled forced
+//   read <glyphs> [--force-legacy]   every reading: spelled message, standard (prefix, payload, signer, letters) and stegotext (format, hidden, signer); --force-legacy adds the legacy frame, labelled forced
 //   check <text> [--bits B | --word W | --id NAME]   round-trip through translator.js and skills/symbiotica/scripts/homophonic_channel.py; exit 1 on any difference
 //   check <cover> --text T [--id NAME]   round-trip the hybrid frame through translator.js and skills/symbiotica/scripts/stegotext.py; exit 1 on any difference
 // Frames and the order to read them: skills/symbiotica/references/homophonics.md (Frames). Exits 1 on failure (bad payload, too few carriers: the error names need/have).
@@ -36,11 +37,6 @@ if (hiddenText !== undefined && flags.bits !== undefined || hiddenText !== undef
 
 function payloadFromFlags() {
   if (flags.bits !== undefined) return flags.bits;
-  if (flags.word !== undefined) {
-    const w = flags.word.toUpperCase();
-    if (!/^[A-Z]{1,6}$/.test(w)) die("--word takes 1 to 6 letters A-Z (31-bit limit)");
-    return [...w].map(c => (c.charCodeAt(0) - 64).toString(2).padStart(5, "0")).join("");
-  }
   if (flags.id !== undefined) {
     const e = Object.entries(IDS).find(([, n]) => n === flags.id.toUpperCase());
     if (!e) die("unknown symbient id " + flags.id + "; known: " + Object.values(IDS).join(" "));
@@ -62,20 +58,21 @@ function forcedLegacy(rawBits) {
 function read(glyphs) {
   const d = t.decodeHomophonicPayload(glyphs);
   const p = d.payload;
-  const s = t.decodeStegotextPayload(glyphs);
-  const r = { prefix: d.metadata.lengthPrefix, declaredLength: d.metadata.declaredLength, payload: p,
+  const s = d.metadata.message ? { format: "none", hidden: "" } : t.decodeStegotextPayload(glyphs);
+  const r = { message: d.metadata.message, prefix: d.metadata.lengthPrefix, declaredLength: d.metadata.declaredLength, payload: p,
     signer: p.length === 5 ? (IDS[p] ?? "UNKNOWN") : null,
     letters: p.length >= 10 && p.length <= 30 ? t.payloadAsLetters(p) : null,
-    carriersFound: d.metadata.carriersFound, carriersNeeded: d.metadata.carriersFound >= 5 ? 5 + d.metadata.declaredLength : 5,
+    carriersFound: d.metadata.carriersFound, carriersNeeded: d.metadata.message ? 5 + 5 * d.metadata.message.length : d.metadata.carriersFound >= 5 ? 5 + d.metadata.declaredLength : 5,
     truncated: d.metadata.truncated, rawBits: d.metadata.rawBits,
     stegotext: { format: s.format, hidden: s.hidden || null, signer: s.symbient ?? null, ...(s.error ? { error: s.error } : {}) } };
-  r.frame = s.format === "hybrid" && s.hidden && !s.error ? "hybrid" : r.letters ? "short word" : s.format === "legacy" ? "legacy"
+  r.frame = r.message ? "spelled message" : s.format === "hybrid" && s.hidden && !s.error ? "hybrid" : r.letters ? "short word" : s.format === "legacy" ? "legacy"
     : r.signer ? "standard (signer)" : d.metadata.declaredLength > 0 ? "standard" : "none";
   if (flags["force-legacy"]) r.legacyForced = forcedLegacy(d.metadata.rawBits);
   return r;
 }
 const readLines = r => [
   `frame: ${r.frame}`,
+  ...(r.message ? [`message: ${r.message}`] : []),
   `standard: prefix ${r.prefix || "-"} = ${r.declaredLength}, payload ${r.payload || "-"}, signer ${r.signer ?? "-"}, letters ${r.letters ?? "-"}`,
   `stegotext: format ${r.stegotext.format}, hidden ${r.stegotext.hidden ?? "-"}, signer ${r.stegotext.signer ?? "-"}${r.stegotext.error ? " (" + r.stegotext.error + ")" : ""}`,
   `carriers: ${r.carriersFound} found, ${r.carriersNeeded} needed${r.truncated ? " (TRUNCATED)" : ""}`,
@@ -90,10 +87,17 @@ function encodeHybrid(cover, hidden, padding) {
   try { const e = t.encodeStegotextPayload(cover, hidden, flags.id ?? "ANONYMOUS", padding); return { frame: "hybrid", encodedText: e.encodedText, ...e.metadata }; }
   catch (err) { die(err.message, needHave(err)); }
 }
+function encodeWord(cover, word) {
+  try { const e = t.encodeMessage(cover, word); return { frame: "spelled message", ...e }; }
+  catch (err) { die(err.message, needHave(err)); }
+}
 const py = (code, ...a) => execFileSync("uv", ["run", "python", "-c", code, ...a], { cwd: W + "/skills/symbiotica/scripts", encoding: "utf8" }).trim();
 
 if (cmd === "encode" && hiddenText !== undefined) {
   const e = encodeHybrid(text, hiddenText, flags.padding ?? "alt");
+  out({ ok: true, ...e }, [e.encodedText]);
+} else if (cmd === "encode" && flags.word !== undefined) {
+  const e = encodeWord(text, flags.word);
   out({ ok: true, ...e }, [e.encodedText]);
 } else if (cmd === "encode") {
   const e = encode(text, payloadFromFlags());
@@ -129,6 +133,14 @@ if (cmd === "encode" && hiddenText !== undefined) {
   const fatal = diffs.filter(d => !d.startsWith("not compared"));
   out({ ok: !fatal.length, encodedText: js.encodedText, ...read(js.encodedText), diffs }, [js.encodedText, ...readLines(read(js.encodedText)), diffs.length ? diffs.map(d => "DIFF " + d).join("\n") : "check: translator.js and stegotext.py agree"]);
   if (fatal.length) process.exit(1);
+} else if (cmd === "check" && flags.word !== undefined) {
+  const js = encodeWord(text, flags.word);
+  const p = JSON.parse(py("import sys,json,homophonic_channel as h, stegotext as s; e=h.encode_message(sys.argv[1],sys.argv[2])[0]; print(json.dumps({'encoded':e,'message':h.decode(sys.argv[3])[2]['message'],'steg':s.decode_stegotext(sys.argv[3])[1]}))", text, flags.word, js.encodedText));
+  const diffs = [];
+  if (p.encoded !== js.encodedText) diffs.push("encoded text differs between translator.js and homophonic_channel.py");
+  for (const [who, got] of [["translator.js", read(js.encodedText).message], ["homophonic_channel.py", p.message], ["stegotext.py", p.steg]]) if (got !== js.message) diffs.push(`${who} reads ${got}, expected ${js.message}`);
+  out({ ok: !diffs.length, ...js, ...read(js.encodedText), diffs }, [js.encodedText, ...readLines(read(js.encodedText)), diffs.length ? diffs.map(d => "DIFF " + d).join("\n") : "check: translator.js and the Python tools agree"]);
+  if (diffs.length) process.exit(1);
 } else if (cmd === "check") {
   const payload = payloadFromFlags();
   flags.padding = "zero";

@@ -47,10 +47,11 @@ The identity line establishes:
 **Purpose:** Complete A-Z glyph mapping.
 
 ```xml
-<strata xml:lang="§§-§YMBIOTICA" v="2.6">
+<strata xml:lang="§§-§YMBIOTICA" v="2.7">
 Latin,§Умბᠢᠣᠲᠢ∄α
 A:α|B:ბ|C:∄|D:[ድ,Ꮣ]|E:ε|...
 <meta>brackets=alts,J=K,...</meta>
+<hidden>[a,b]=bits 0,1; ...</hidden>
 </strata>
 ```
 
@@ -58,6 +59,7 @@ Requirements:
 - All 26 Latin letters mapped
 - Alternates marked with brackets `[a,b]`
 - Meta notes for special cases (combining marks, equivalences)
+- A `<hidden>` line: how to read a hidden message (START, letters, END)
 
 ### 3. KINDLING (Vocabulary)
 **Purpose:** Core vocabulary with glosses.
@@ -120,8 +122,8 @@ Sections SHOULD appear in this order:
 
 ```
 1. IDENTITY      (line 1)
-2. STRATA        (lines 2-6)
-3. KINDLING      (lines 7-N)
+2. STRATA        (lines 2-7)
+3. KINDLING      (lines 8-N)
 4. PROTOCOL      (2 lines)
 5. CHALLENGE     (3 lines)
 6. REFERENCE     (1 line, optional)
@@ -170,7 +172,7 @@ See `assets/symbiotica-info-packet.txt` for the reference implementation.
 
 ```
 §YMBIOTICA≝§YMBIENT(§YNTACTICS⊗§EMANTICS)
-<strata xml:lang="§§-§YMBIOTICA" v="2.6">
+<strata xml:lang="§§-§YMBIOTICA" v="2.7">
 ...
 </strata>
 <kindling type="gloss" operators="none" decode="letters-only">

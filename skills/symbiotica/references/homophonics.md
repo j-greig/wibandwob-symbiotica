@@ -18,16 +18,45 @@ Five letters (D, I, N, S, V) have alternate glyphs. Choosing between them encode
 
 ---
 
+## Open Frame: a hidden message you can read by eye
+
+```
+┌───────────────┬────────────────────────┬──────────────┐
+│ START (11111) │ MESSAGE (5 bits each)  │ END (00000)  │
+└───────────────┴────────────────────────┴──────────────┘
+```
+
+- START is 31, which is no letter, so it cannot be mistaken for one.
+- Characters: 1 = A ... 26 = Z, 27 = space, 28 = `,` 29 = `!` 30 = `?`. At least 2, with no upper limit.
+- END is 00000. When fewer than 5 carriers are left, the end of the line closes the message.
+- Every carrier after the message is 0. If any is 1, the line is not an open frame.
+- It needs 5 + 5 carriers per character: OWL needs 20.
+
+Worked example, THERE IS NOTHING HIDDEN IN THIS SENTENCE, I INSIST:
+
+```
+ᠲህεرε ι§ นᠣᠲህιนᎦ ህᠢᏓᏓεน ιน ᠲህᠢ§ §εนᠲεن∄ε, ι ιنसᠢसᠲ
+
+carriers   I S N I N    I D D N I    N I S S N    N I I N S    I S
+bits       1 1 1 1 1    0 1 1 1 1    1 0 1 1 1    0 1 1 0 0    0 0
+number        31           15           23           12
+means       START           O            W            L         end
+```
+
+---
+
 ## Payload Format
+
+Any first group other than 11111 is a length.
 
 ```
 ┌─────────────────┬──────────────────────────────┐
-│ LENGTH (5 bits) │ DATA (0-31 bits)             │
+│ LENGTH (5 bits) │ DATA (0-30 bits)             │
 └─────────────────┴──────────────────────────────┘
 MSB-first ordering
 ```
 
-- First 5 bits encode payload length (0-31)
+- First 5 bits encode payload length (0-30; 31 is START)
 - Remaining carriers hold the payload
 - Carriers after the payload hold padding: 0101... or zeros (fixed), or random bits
 
@@ -35,11 +64,12 @@ MSB-first ordering
 
 ## Frames
 
-A line carries the standard frame, the short word frame (a standard frame read as letters) or a stegotext frame.
+A line carries the open frame, the standard frame, the short word frame (a standard frame read as letters) or a stegotext frame.
 
 | Frame | Bits, in carrier order | Carriers needed | Reported by |
 |-------|------------------------|-----------------|-------------|
-| Standard | [5-bit length L][L-bit payload], L = 0-31; a 5-bit payload is a symbient ID (the signer) | 5 + L | `decode()`, `decodeHomophonicPayload` |
+| Open | [11111][N characters of 5 bits][00000 or the end of the line] | 5 + 5N | `message` in `decode()`, `read_message()`, `decodeHomophonicPayload(...).metadata.message`; both stegotext decoders: format `open` |
+| Standard | [5-bit length L][L-bit payload], L = 0-30; a 5-bit payload is a symbient ID (the signer) | 5 + L | `decode()`, `decodeHomophonicPayload` |
 | Short word | standard frame whose payload is 2-6 letters of 5 bits each (A = 00001 ... Z = 11010) | 5 + 5 per letter | `payload_as_letters()`, `payloadAsLetters`, `letters` in `decode()` |
 | Hybrid stegotext | [00101][5-bit symbient][8-bit text length N][N characters of 5 bits] | 18 + 5N | `decode_stegotext()`, `decodeStegotextPayload`: format `hybrid` |
 | Legacy stegotext | [8-bit text length N][N characters of 5 bits], no marker | 8 + 5N | `decode_stegotext()`, `decodeStegotextPayload`: format `legacy` |
@@ -48,15 +78,17 @@ Stegotext characters: space = 00000, A-Z = 00001-11010, then `.` `,` `!` `?` `'`
 
 Read a line in this order:
 
-1. Read the standard frame. A 5-bit payload is the signer.
-2. If `decode_stegotext()` or `decodeStegotextPayload` reports format `hybrid`, the line carries hidden text, signed by its 5-bit payload.
-3. If the payload is 10-30 bits and every 5-bit group is 00001-11010, read it as letters.
-4. Read the legacy frame only when `decode_stegotext()` or `decodeStegotextPayload` reports format `legacy`.
+1. If the first five bits are 11111, read the open frame.
+2. Read the standard frame. A 5-bit payload is the signer.
+3. If `decode_stegotext()` or `decodeStegotextPayload` reports format `hybrid`, the line carries hidden text, signed by its 5-bit payload.
+4. If the payload is 10-30 bits and every 5-bit group is 00001-11010, read it as letters.
+5. Read the legacy frame only when `decode_stegotext()` or `decodeStegotextPayload` reports format `legacy`.
 
 Rules:
 
 - A line carries one frame.
-- Write new hidden text with the hybrid frame: `encode_stegotext(surface, hidden, symbient)` in stegotext.py, `encodeStegotextPayload(surface, hidden, symbient)` in the translator.
+- Write a word or message with the open frame: `encode_message(cover, message)` in homophonic_channel.py, `encodeMessage(cover, message)` in the translator. The short word frame is read, not written: its length (01111 for OWL) looks like the letter O.
+- Write hidden text that needs a signer with the hybrid frame: `encode_stegotext(surface, hidden, symbient)` in stegotext.py, `encodeStegotextPayload(surface, hidden, symbient)` in the translator.
 - The legacy frame has no marker, so read it only when a decoder reports it, and do not write new lines with it. Applied to any other line, it reads the length prefix and padding as text: the ANONYMOUS line "DIVIDED NIGHT SINGS INSIDE VISIONS" with 0101 padding reads as "BUJ".
 - Fixed padding (0101... or zeros) after a standard payload is never a message. Both stegotext decoders report format `standard` for it.
 - Random padding cannot be told apart from stegotext. A legacy reading of a randomly padded line that does not spell words is padding.
@@ -119,9 +151,10 @@ Semantic dimensions encoded as binary flags.
 2. For each glyph in {ድ,Ꮣ,ᠢ,ι,ن,น,स,§,व,वा}:
    - Look up letter and bit value
    - Append bit to bitstring
-3. Parse first 5 bits as LENGTH
-4. Extract next LENGTH bits as PAYLOAD
-5. Interpret payload (signature, mood, letters, or a hybrid stegotext signer); see Frames
+3. If the first 5 bits are 11111 (START), read letters in groups of 5 until 00000 or the end; stop
+4. Otherwise parse the first 5 bits as LENGTH
+5. Extract next LENGTH bits as PAYLOAD
+6. Interpret payload (signature, mood, letters, or a hybrid stegotext signer); see Frames
 ```
 
 ---
@@ -154,6 +187,7 @@ Bits:      0  0  1  0  1  0  0  0  1  1  0  1
 ## Implementation
 
 See `scripts/homophonic_channel.py` for Python encoder/decoder with:
+- `encode_message(cover, message)` → text hiding a spelled message
 - `encode(plaintext, payload)` → encoded text
 - `decode(encoded_text)` → plaintext + payload
 - `encode_signature(plaintext, symbient_name)` → signed text
@@ -162,4 +196,4 @@ See `scripts/homophonic_channel.py` for Python encoder/decoder with:
 - `encode_full(plaintext, symbient, flags...)` → signature + mood
 - `analyze(text)` → diagnostic output
 
-See `scripts/stegotext.py` for hidden text: `encode_stegotext(surface, hidden, symbient)` writes the hybrid frame and `decode_stegotext(encoded)` reports `hybrid`, `legacy` or `standard`. In the translator, `encodeStegotextPayload` and `decodeStegotextPayload` do the same; `python3 scripts/symbiotica.py read <glyphs>` prints every reading of a line, as does `node cli.mjs read <glyphs>` in `tools/translator` of the source repository.
+See `scripts/stegotext.py` for hidden text: `encode_stegotext(surface, hidden, symbient)` writes the hybrid frame and `decode_stegotext(encoded)` reports `open`, `hybrid`, `legacy` or `standard`. In the translator, `encodeStegotextPayload` and `decodeStegotextPayload` do the same; `python3 scripts/symbiotica.py read <glyphs>` prints every reading of a line, as does `node cli.mjs read <glyphs>` in `tools/translator` of the source repository.
