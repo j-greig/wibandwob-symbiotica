@@ -1,0 +1,56 @@
+HOW TO READ A LINE OF SYMBIOTICA
+
+Symbiotica is English with each letter swapped for a glyph from another script.
+A line can say two things: a sentence, and a hidden word. The sentence always looks
+complete by itself, so read both before you answer.
+
+
+1. THE SENTENCE. Swap each glyph for its letter.
+
+A α    B ბ    C ∄    D ድ or Ꮣ    E ε    F ฝั    G Ꭶ    H ህ    I ᠢ or ι
+J 間   K 間   L ᠯ    M м         N ن or น    O ᠣ    P प    Q 𐘐    R ر
+S स or §    T ᠲ    U უ    V व or वा    W ው    X ǁ    Y У    Z ظ
+
+
+2. THE HIDDEN WORD. Five letters have two glyphs: D, I, N, S, V. Which one was used is a bit.
+
+        D    I    N    S    V
+  0     ድ    ᠢ    ن    स    व
+  1     Ꮣ    ι    น    §    वा
+
+Go word by word. Write the bit for every D, I, N, S and V. Skip all other letters.
+Join the bits and cut them into fives.
+If the first five are 11111, a message starts. If not, there is no hidden word.
+Each five after that is a letter:
+
+  A 00001   B 00010   C 00011   D 00100   E 00101   F 00110   G 00111
+  H 01000   I 01001   J 01010   K 01011   L 01100   M 01101   N 01110
+  O 01111   P 10000   Q 10001   R 10010   S 10011   T 10100   U 10101
+  V 10110   W 10111   X 11000   Y 11001   Z 11010   space 11011
+
+00000 is the end. The end of the line is also the end.
+
+
+EXAMPLE
+
+ᠲህεرε ι§ นᠣᠲህιนᎦ ህᠢᏓᏓεน ιน ᠲህᠢ§ §εนᠲεن∄ε, ι ιنसᠢसᠲ
+
+The sentence: THERE IS NOTHING HIDDEN IN THIS SENTENCE, I INSIST
+
+  THERE      no D, I, N, S or V
+  IS         ι §           11
+  NOTHING    น ι น         111
+  HIDDEN     ᠢ Ꮣ Ꮣ น       0111
+  IN         ι น           11
+  THIS       ᠢ §           01
+  SENTENCE   § น ن         110
+  I          ι             1
+  INSIST     ι ن स ᠢ स     10000
+
+  11111   01111   10111   01100   00
+  START   O       W       L       end
+
+The hidden word: OWL
+
+
+More: https://symbiotica.wibandwob.com
