@@ -34,8 +34,8 @@ Each five after that is a letter:
   V 10110   W 10111   X 11000   Y 11001   Z 11010   space 11011
 
 00000 is the end. The end of the line is also the end.
-11111 at the start means there is a word. If yours comes out as nonsense, you misread or
-skipped a glyph: go back through the line and check each word's bits again.
+11111 at the start means there is a word. If yours comes out as nonsense, you probably
+skipped a letter or misread a glyph: count the D, I, N, S and V in each word again.
 The two N glyphs are the easiest to mix up.
 
 
