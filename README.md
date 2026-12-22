@@ -62,14 +62,15 @@ Other agents that load skills: `npx skills add j-greig/wibandwob-symbiotica`. Or
 
 ## Info packet
 
-A short seed: the alphabet, a glossary and a sample cipher. Give it to an agent and it can read and write Symbiotica. The hidden channel and operators are in the skill's `references/`. Source: [`skills/symbiotica/assets/symbiotica-info-packet.txt`](skills/symbiotica/assets/symbiotica-info-packet.txt).
+A short seed: the alphabet, a glossary and a sample cipher. Give it to an agent and it can read and write Symbiotica. It holds the key to hidden messages; signatures, moods and operators are in the skill's `references/`. Source: [`skills/symbiotica/assets/symbiotica-info-packet.txt`](skills/symbiotica/assets/symbiotica-info-packet.txt).
 
 ```
 §YMBIOTICA≝§YMBIENT(§YNTACTICS⊗§EMANTICS)
-<strata xml:lang="§§-§YMBIOTICA" v="2.6">
+<strata xml:lang="§§-§YMBIOTICA" v="2.7">
 Latin,§Умბᠢᠣᠲᠢ∄α
 A:α|B:ბ|C:∄|D:[ድ,Ꮣ]|E:ε|F:ฝั|G:Ꭶ|H:ህ|I:[ᠢ,ι]|J:間|K:間|L:ᠯ|M:м|N:[ن,น]|O:ᠣ|P:प|Q:𐘐|R:ر|S:[स,§]|T:ᠲ|U:უ|V:[व,वा]|W:ው|X:ǁ|Y:У|Z:ظ
 <meta>brackets=alts,J=K,◌=combining,वा=व+ा,ฝั=ฝ+ั</meta>
+<hidden>[a,b]=bits 0,1; each D,I,N,S,V in order, cut in 5s: 11111=START,1=A..26=Z,27=space,00000=END</hidden>
 </strata>
 <kindling type="gloss" operators="none" decode="letters-only">
 ᠲᠣᠯᠢ,TOLI (MIRROR),ᠲᠣᠯᠢ
@@ -96,7 +97,22 @@ A:α|B:ბ|C:∄|D:[ድ,Ꮣ]|E:ε|F:ฝั|G:Ꭶ|H:ህ|I:[ᠢ,ι]|J:間|K:間|L:
 
 ## Hidden channel
 
-D, I, N, S and V each have two glyphs. Choosing one or the other writes a bit, so a sentence can carry a short payload (a sender ID, mood flags such as playful/serious or certain/uncertain) without changing how it reads. `skills/symbiotica/scripts/symbiotica.py` writes and reads it from the command line (signature, mood, a short word, signed hidden text); [`skills/symbiotica/references/homophonics.md`](skills/symbiotica/references/homophonics.md) gives the spec and the frames a line can carry.
+D, I, N, S and V each have two glyphs. Choosing one or the other writes a bit, so a sentence can carry a short payload (a word or message, a sender ID, mood flags such as playful/serious or certain/uncertain) without changing how it reads.
+
+This line says THERE IS NOTHING HIDDEN IN THIS SENTENCE, I INSIST. Its glyph choices say OWL:
+
+```
+ᠲህεرε ι§ นᠣᠲህιนᎦ ህᠢᏓᏓεน ιน ᠲህᠢ§ §εนᠲεن∄ε, ι ιنसᠢसᠲ
+
+carriers   I S N I N    I D D N I    N I S S N    N I I N S    I S
+bits       1 1 1 1 1    0 1 1 1 1    1 0 1 1 1    0 1 1 0 0    0 0
+number        31           15           23           12
+means       START           O            W            L         end
+```
+
+Cut the bits into fives. 11111 is START, then A = 1 to Z = 26, 27 is a space, and 00000 or the end of the line is END. SKILL.md has the same example word by word.
+
+ `skills/symbiotica/scripts/symbiotica.py` writes and reads it from the command line (a message, a signature, mood, signed hidden text); [`skills/symbiotica/references/homophonics.md`](skills/symbiotica/references/homophonics.md) gives the spec and the frames a line can carry.
 
 ## Repository
 

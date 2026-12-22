@@ -10,7 +10,7 @@ let fails = 0;
 const ok = (name, cond, detail='') => { if (!cond) fails++; console.log((cond ? 'ok   ' : 'FAIL ') + name + (cond ? '' : ' :: ' + detail)); };
 const cover = 'Inside the studio, seven visitors inspected the silver designs and divided the dishes.';
 // 1 encode/decode parity with the Python reference
-for (const p of ['', '00011', '1011001110', '1'.repeat(31)]) {
+for (const p of ['', '00011', '1011001110', '1'.repeat(30)]) {
   const js = t.encodeLatinToSymbioticaHomophonic(cover + ' ' + cover, p, 'zero').encodedText;
   const pyo = py("import sys,homophonic_channel as h; print(h.encode(sys.argv[1], sys.argv[2], randomize_unused=False)[0])", cover + ' ' + cover, p);
   ok('python parity ' + p.length + ' bits', js === pyo && t.decodeHomophonicPayload(pyo).payload === p && py("import sys,homophonic_channel as h; print(h.decode(sys.argv[1])[1])", js) === p);
@@ -95,10 +95,23 @@ ok('ANONYMOUS alt line: forced legacy is labelled forced', ra.legacyForced.force
 ok('python reads no stegotext in the ANONYMOUS alt line', py("import sys,stegotext as s; print(s.decode_stegotext(sys.argv[1])[3]['format'])", anonLine) === 'standard');
 const owl = JSON.parse(cli('encode', cover, '--word', 'OWL', '--json')).encodedText;
 const ro = JSON.parse(cli('read', owl, '--json'));
-ok('OWL line reads as letters, not stegotext', ro.letters === 'OWL' && ro.signer === null && ro.stegotext.hidden === null && ro.frame === 'short word', JSON.stringify(ro).slice(0, 160));
+ok('OWL line reads as a message, not a signer or stegotext', ro.message === 'OWL' && ro.signer === null && ro.letters === null && ro.stegotext.hidden === null && ro.frame === 'spelled message', JSON.stringify(ro).slice(0, 160));
 const rh = JSON.parse(cli('read', t.encodeStegotextPayload(long, 'HI WOB', 'WOB').encodedText, '--json'));
 ok('hybrid line reads as hidden text and signer', rh.frame === 'hybrid' && rh.stegotext.hidden === 'HI WOB' && rh.stegotext.signer === 'WOB' && rh.signer === 'WOB' && rh.letters === null, JSON.stringify(rh).slice(0, 160));
 ok('cli check --text agrees', JSON.parse(cli('check', long, '--text', 'HI WOB', '--id', 'WIB', '--json')).ok === true);
+// 11b the open frame: START, letters, END
+{
+  const owl = 'THERE IS NOTHING HIDDEN IN THIS SENTENCE, I INSIST';
+  const line = 'ᠲህεرε ι§ นᠣᠲህιนᎦ ህᠢᏓᏓεน ιน ᠲህᠢ§ §εนᠲεن∄ε, ι ιنसᠢसᠲ'; // the worked example in the docs
+  ok('open frame writes the documented line', t.encodeMessage(owl, 'owl').encodedText === line, t.encodeMessage(owl, 'owl').encodedText);
+  const d = t.decodeHomophonicPayload(line);
+  ok('open frame reads as a message, not a payload', d.metadata.message === 'OWL' && d.payload === '' && d.metadata.truncated === false && t.decodeStegotextPayload(line).hidden === 'OWL');
+  for (const m of ['OWL', 'MEET AT DAWN!']) ok('cli check --word agrees with Python: ' + m, JSON.parse(cli('check', long, '--word', m, '--json')).ok === true);
+  const before = 'ᠲህεرε ᠢ§ นᠣᠲህιนᎦ ህᠢᏓᏓεน ιน ᠲህᠢ§ §εนᠲεن∄ε, ι ιنसᠢसᠲ';
+  ok('a short word without START still reads', t.payloadAsLetters(t.decodeHomophonicPayload(before).payload) === 'OWL');
+  for (const b of ['', '11111', '1111101111', '111110111110111001', '1111100000', '11111'.repeat(4), '011110111110111']) ok('not a message ' + (b || '-'), t.readMessage(b) === null);
+  for (const [m, re] of [["IT'S", /only, not '/], ['A', /2 or more/], ['A'.repeat(200), /need 1005, have/]]) { let e = ''; try { t.encodeMessage(owl, m); } catch (x) { e = x.message; } ok('refused ' + m.slice(0, 5), re.test(e), e); }
+}
 // 12 the small translator inline in the main page (website-symbiotica/index.html)
 {
   const page = readFileSync(W+'/website-symbiotica/index.html', 'utf8');

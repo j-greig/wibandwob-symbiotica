@@ -2,10 +2,12 @@
 """Copy the skill into the site folder. Run before every deploy.
 
 Usage: uv run tools/build_site.py [output folder]   (default website-symbiotica/)
-skills/symbiotica/ is the only copy in git. This writes three gitignored paths so the site
+skills/symbiotica/ is the only copy in git. This writes gitignored paths so the site
 serves the same bytes:
   website-symbiotica/skill.md     SKILL.md
   website-symbiotica/skill/       the whole skill folder
+  website-symbiotica/references/, scripts/, assets/symbiotica-info-packet.txt
+                                  the same files where the relative links in /skill.md point
   website-symbiotica/tools/*.py   the two channel tools, at the URLs published before 2.6.0
 """
 import shutil
@@ -17,10 +19,15 @@ SKILL = ROOT / "skills" / "symbiotica"
 SITE = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "website-symbiotica"
 SITE.mkdir(parents=True, exist_ok=True)
 
-for d in ("skill", "tools"):
+for d in ("skill", "tools", "references", "scripts"):
     shutil.rmtree(SITE / d, ignore_errors=True)
 shutil.copytree(SKILL, SITE / "skill", ignore=shutil.ignore_patterns("__pycache__"))
 shutil.copyfile(SKILL / "SKILL.md", SITE / "skill.md")
+for d in ("references", "scripts"):
+    shutil.copytree(SKILL / d, SITE / d, ignore=shutil.ignore_patterns("__pycache__"))
+(SITE / "assets").mkdir(exist_ok=True)
+for p in (SKILL / "assets").iterdir():
+    shutil.copyfile(p, SITE / "assets" / p.name)
 (SITE / "tools").mkdir()
 for name in ("homophonic_channel.py", "stegotext.py"):
     shutil.copyfile(SKILL / "scripts" / name, SITE / "tools" / name)

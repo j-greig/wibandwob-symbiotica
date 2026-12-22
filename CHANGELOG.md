@@ -1,5 +1,16 @@
 # Changelog
 
+## 2.7.0
+
+- Hidden words and messages use the open frame: 11111 START, five bits per character, 00000 END. 31 is no letter, so a reader sees where the message begins; the length prefix it replaces read as a letter (OWL looked like OOWL). Any length, with spaces and `, ! ?`.
+- Lines written with earlier versions still read: signatures, moods, short words and hidden text are unchanged. New lines need 2.7.0 to read.
+- Raw payloads are at most 30 bits, because a length of 31 is START.
+- `symbiotica.py read` and SKILL.md show a ruler: carriers, bits, numbers and letters in groups of five. SKILL.md explains how to read a line by eye, for agents that cannot run code.
+- The info packet has a `<hidden>` line with the key, and its format version is `v="2.7"`.
+- Translator: type a word or message to hide; bits still work. The unsigned secret on /demo/ uses the open frame.
+- Main page: "How to find a hidden message", with the OWL line worked through.
+- Site: the relative links in /skill.md open (`/references/`, `/scripts/`, `/assets/`), Markdown is served as plain text, unknown addresses return 404 instead of the home page, and there is a robots.txt.
+
 ## 2.6.1
 
 - Translator page: the secret channel control is a switch; its payload box, readout, carrier count and "sign as" buttons sit in one panel that appears only while it is on, with the carrier glyphs in a collapsed section. The disabled payload boxes and the word-limit pill are gone from the off state.

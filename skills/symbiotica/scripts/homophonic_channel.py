@@ -10,8 +10,9 @@ To decode a §YMBIOTICA message and find hidden signatures:
 1. Five letters have alternate glyphs: D, I, N, S, V
 2. Each alternate encodes 1 bit (see BIT_TABLE below)
 3. Scan left-to-right, extract bits from each carrier
-4. First 5 bits = length prefix (how many payload bits follow)
-5. Next N bits = payload (e.g., 5-bit symbient ID)
+4. Cut the bits into groups of 5
+5. First group 11111 = START: a spelled message follows, A=1 ... Z=26, 27 = space, 00000 = END
+6. Any other first group is a length: that many payload bits follow (e.g. a 5-bit symbient ID)
 
 BIT ASSIGNMENTS:
     Letter  Bit=0           Bit=1
@@ -22,7 +23,13 @@ BIT ASSIGNMENTS:
     S       स (Devanagari)  § (Section)
     V       व (Devanagari)  वा (Dev+vowel)
 
-EXAMPLE DECODE:
+EXAMPLE, SPELLED MESSAGE (THERE IS NOTHING HIDDEN IN THIS SENTENCE, I INSIST):
+    Message: ᠲህεرε ι§ นᠣᠲህιนᎦ ህᠢᏓᏓεน ιน ᠲህᠢ§ §εนᠲεن∄ε, ι ιنसᠢसᠲ
+
+    Bits:    11111  01111  10111  01100  00
+             START  15=O   23=W   12=L   END
+
+EXAMPLE, SIGNATURE:
     Message: वᠢ§ᠢᠣนस ᠢن Ꮣαر間นε§स
 
     Carriers:  व  ᠢ  §  ᠢ  น  स  ᠢ  ن  Ꮣ  น  §  स
@@ -202,13 +209,87 @@ def _format_bits(value: int, width: int = 5) -> str:
 # CORE ENCODE/DECODE
 # =============================================================================
 
+START = '11111'  # first group of the open frame; 31 is no letter
+END = '00000'
+# Values an open message can hold. 27 is the space between words; 31 is START.
+OPEN_CHARS: Dict[int, str] = {i: chr(64 + i) for i in range(1, 27)}
+OPEN_CHARS.update({27: ' ', 28: ',', 29: '!', 30: '?'})
+OPEN_CODES: Dict[str, int] = {c: n for n, c in OPEN_CHARS.items()}
+
+
+def message_to_bits(message: str, room: Optional[int] = None) -> str:
+    """Frame bits for a spelled message: START, 5 bits per character, END.
+
+    room is the cover's carrier count. When fewer than 5 carriers remain after the last
+    character, END is cut to those that remain: the line's end closes the message.
+    """
+    text = message.upper()
+    bad = sorted({c for c in text if c not in OPEN_CODES})
+    if bad:
+        raise ValueError(f"a spelled message holds A-Z, space and , ! ? only, not {' '.join(map(repr, bad))}")
+    if len(text) < 2 or text != text.strip():
+        raise ValueError("a spelled message needs 2 or more characters and no space at either end")
+    body = START + ''.join(_format_bits(OPEN_CODES[c], 5) for c in text)
+    return body + (END if room is None else END[:max(0, room - len(body))])
+
+
+def read_message(bits: str) -> Optional[str]:
+    """The spelled message in a line's carrier bits, or None when the line has no open frame.
+
+    11111, then 2 or more characters, closed by 00000 or by the line's end. Every bit after
+    the last character must be 0, so a stray 11111 does not read as a message.
+    """
+    if not bits.startswith(START):
+        return None
+    out = ''
+    i = 5
+    while i + 5 <= len(bits) and bits[i:i + 5] != END:
+        c = OPEN_CHARS.get(int(bits[i:i + 5], 2))
+        if c is None:
+            return None
+        out += c
+        i += 5
+    if '1' in bits[i:] or len(out) < 2 or out != out.strip():
+        return None
+    return out
+
+
+def _embed(plaintext: str, frame_bits: str, randomize_unused: bool) -> str:
+    """Write frame bits into the carriers of a Latin text and pad the carriers after them."""
+    capacity = count_carriers(plaintext)
+    if len(frame_bits) > capacity:
+        raise ValueError(f"Insufficient carriers: need {len(frame_bits)}, have {capacity}")
+    result: List[str] = []
+    carrier_idx = 0
+    for char in plaintext:
+        upper = char.upper()
+        if upper in ENCODE_TABLE:
+            if carrier_idx < len(frame_bits):
+                bit = int(frame_bits[carrier_idx])
+            else:
+                bit = random.randint(0, 1) if randomize_unused else 0
+            result.append(ENCODE_TABLE[upper][bit])
+            carrier_idx += 1
+        else:
+            result.append(FULL_CIPHER.get(upper, char))
+    return ''.join(result)
+
+
+def encode_message(plaintext: str, message: str) -> Tuple[str, dict]:
+    """Hide a spelled message in a cover text. Needs 5 + 5 carriers per character."""
+    capacity = count_carriers(plaintext)
+    bits = message_to_bits(message, capacity)
+    return _embed(plaintext, bits, randomize_unused=False), {
+        'message': message.upper(), 'carriers_total': capacity, 'bits_encoded': bits}
+
+
 def encode(plaintext: str, payload: str, randomize_unused: bool = True) -> Tuple[str, dict]:
     """
     Encode plaintext to §YMBIOTICA with hidden binary payload.
 
     Args:
         plaintext: ASCII text to encode (must contain enough D,I,N,S,V)
-        payload: Binary string e.g. "10110" (max 31 bits)
+        payload: Binary string e.g. "10110" (max 30 bits: a length of 31 is the START mark)
         randomize_unused: Randomize carriers beyond payload (stego-safe)
 
     Returns:
@@ -221,40 +302,14 @@ def encode(plaintext: str, payload: str, randomize_unused: bool = True) -> Tuple
     # Validate
     if not all(c in '01' for c in payload):
         raise ValueError("Payload must be binary string (0s and 1s only)")
-    if len(payload) > 31:
-        raise ValueError("Payload max 31 bits (5-bit length prefix limit)")
+    if len(payload) > 30:
+        raise ValueError("Payload max 30 bits (a length of 31 is the START mark)")
 
     # Prepend 5-bit length prefix
     full_payload = _format_bits(len(payload), 5) + payload
 
-    # Check capacity
+    encoded = _embed(plaintext, full_payload, randomize_unused)
     capacity = count_carriers(plaintext)
-    if len(full_payload) > capacity:
-        raise ValueError(f"Insufficient carriers: need {len(full_payload)}, have {capacity}")
-
-    # Encode character by character
-    result: List[str] = []
-    carrier_idx = 0
-
-    for char in plaintext:
-        upper = char.upper()
-
-        if upper in ENCODE_TABLE:
-            # Carrier: choose glyph based on payload bit
-            if carrier_idx < len(full_payload):
-                bit = int(full_payload[carrier_idx])
-            else:
-                bit = random.randint(0, 1) if randomize_unused else 0
-            result.append(ENCODE_TABLE[upper][bit])
-            carrier_idx += 1
-
-        elif upper in FULL_CIPHER:
-            # Non-carrier: simple substitution
-            result.append(FULL_CIPHER[upper])
-
-        else:
-            # Punctuation, space, etc: pass through
-            result.append(char)
 
     metadata = {
         'payload_length': len(payload),
@@ -263,7 +318,7 @@ def encode(plaintext: str, payload: str, randomize_unused: bool = True) -> Tuple
         'bits_encoded': full_payload,
     }
 
-    return ''.join(result), metadata
+    return encoded, metadata
 
 
 def decode(encoded_text: str) -> Tuple[str, str, dict]:
@@ -320,8 +375,10 @@ def decode(encoded_text: str) -> Tuple[str, str, dict]:
     # Parse bitstring
     bitstring = ''.join(str(b) for b in extracted_bits)
 
-    if len(bitstring) < 5:
-        payload = ''
+    message = read_message(bitstring)
+
+    if message or len(bitstring) < 5:
+        payload = ''  # a spelled message is not a payload: its first letter is not a signer
         payload_length = 0
     else:
         payload_length = int(bitstring[0:5], 2)
@@ -333,6 +390,7 @@ def decode(encoded_text: str) -> Tuple[str, str, dict]:
         'length_prefix': bitstring[0:5] if len(bitstring) >= 5 else bitstring,
         'declared_length': payload_length,
         'letters': payload_as_letters(payload),
+        'message': message,
     }
 
     return ''.join(plaintext_chars), payload, metadata
@@ -484,12 +542,12 @@ def payload_as_letters(payload: str):
 
 
 def letters_to_payload(word: str) -> str:
-    """Turn A-Z letters into a 5-bit-per-letter payload (CAT -> 000110000110100); 6 letters max (31 bits)."""
+    """Turn A-Z letters into a 5-bit-per-letter payload (CAT -> 000110000110100); 6 letters max (30 bits)."""
     word = word.upper()
     if not word or not word.isascii() or not word.isalpha():
         raise ValueError("word must be letters A-Z")
-    if len(word) * 5 > 31:
-        raise ValueError("at most 6 letters fit in a 31-bit payload")
+    if len(word) * 5 > 30:
+        raise ValueError("at most 6 letters fit in a 30-bit payload")
     return ''.join(_format_bits(ord(c) - 64, 5) for c in word)
 
 
@@ -562,10 +620,13 @@ def analyze(text: str, verbose: bool = True) -> dict:
 
     # Decode
     symbient = None
-    if len(bitstring) >= 10:  # 5 length + 5 payload minimum
+    letters = None
+    message = read_message(bitstring)
+    if not message and len(bitstring) >= 10:  # 5 length + 5 payload minimum
         length = int(bitstring[0:5], 2)
         if length <= len(bitstring) - 5:
             payload = bitstring[5:5+length]
+            letters = payload_as_letters(payload)
             if length == 5:
                 sig_id = int(payload, 2)
                 symbient = SYMBIENT_IDS.get(sig_id, f'UNKNOWN_{sig_id}')
@@ -575,13 +636,16 @@ def analyze(text: str, verbose: bool = True) -> dict:
         'bits': bitstring,
         'errors': errors,
         'symbient': symbient,
-        'letters': payload_as_letters(payload) if len(bitstring) >= 10 and length <= len(bitstring) - 5 else None,
+        'letters': letters,
+        'message': message,
     }
 
     if verbose:
         print()
         print(f"Bits: {bitstring}")
-        if len(bitstring) >= 5:
+        if message:
+            print(f"START, then the message: {message}")
+        elif len(bitstring) >= 5:
             print(f"Length prefix: {bitstring[0:5]} = {int(bitstring[0:5], 2)}")
         if symbient:
             print(f"Symbient: {symbient}")
@@ -650,6 +714,19 @@ def test_all():
     encoded, _ = encode("VISIONS INSIDE DIVINE SANDS SPINNING DISTANT", letters_to_payload('CAT'))
     assert decode(encoded)[2]['letters'] == 'CAT'
     print("  CAT round-trips as letters")
+    print()
+
+    # Test 6: open frame
+    print("TEST 6: Spelled Message")
+    cover = "THERE IS NOTHING HIDDEN IN THIS SENTENCE, I INSIST"
+    encoded, _ = encode_message(cover, "owl")
+    assert encoded == "ᠲህεرε ι§ นᠣᠲህιนᎦ ህᠢᏓᏓεน ιน ᠲህᠢ§ §εนᠲεن∄ε, ι ιنसᠢसᠲ"
+    assert decode(encoded)[1] == '' and decode(encoded)[2]['message'] == 'OWL'
+    assert decode_signature(encoded)[1] == 'NONE'
+    assert decode(encode_message((cover + ' ') * 5, "MEET AT DAWN!")[0])[2]['message'] == 'MEET AT DAWN!'
+    for b in ['', '11111', '1111101111', '111110111110111001', '1111100000', '11111' * 4, '011110111110111']:
+        assert read_message(b) is None, b
+    print("  OWL and MEET AT DAWN! round-trip")
     print()
 
     print("=" * 60)

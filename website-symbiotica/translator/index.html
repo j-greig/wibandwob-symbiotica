@@ -80,23 +80,23 @@
       <section id="secretPanel" class="secret-panel" aria-label="secret channel">
         <p class="secret-note">
           D, I, N, S and V each have two glyphs, and the choice between them
-          writes one bit. type a payload in binary or pick a signer. 10 to 30
-          bits in groups of five also read as a word (A = 00001).
+          writes one bit. type a word or short message to hide, or pick a
+          signer. to read a line by eye: cut the bits into fives, 11111 is
+          START, then A = 1 to Z = 26, 27 is a space, 00000 is END.
         </p>
         <div class="secret-row">
           <label class="field field-wide">
-            <span>payload (binary)</span>
+            <span>hide this (a message, or bits)</span>
             <input
               id="payloadInput"
               type="text"
-              inputmode="numeric"
               autocomplete="off"
               spellcheck="false"
-              placeholder="e.g. 10110"
+              placeholder="e.g. OWL"
             />
           </label>
           <label class="field field-wide">
-            <span>decoded payload</span>
+            <span>reads back as</span>
             <span class="payload-readout">
               <input id="payloadOutput" type="text" readonly />
               <span id="payloadLetters" class="payload-letters" hidden></span>
@@ -140,9 +140,9 @@
         <details class="secret-details">
           <summary>carrier glyphs and frame</summary>
           <p class="help-copy">
-            the first 5 carriers hold the payload length, then the payload
-            follows. after the payload, we pad with 010101. a 5-bit payload is
-            read as a signer.
+            a message is 11111 (START), five bits a letter, then 00000 (END) or
+            the end of the line. a signer is a length first: 00101 (5), then
+            five bits of ID, then padding of 010101.
           </p>
           <div class="carrier-grid">
             <div class="carrier-row">

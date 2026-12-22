@@ -32,6 +32,8 @@ export interface HomophonicDecodeResult {
     lengthPrefix: string;
     declaredLength: number;
     truncated: boolean;
+    /** Spelled message of an open frame (START, letters, END); null when the line has none. */
+    message: string | null;
   };
 }
 
@@ -314,8 +316,8 @@ export function encodeLatinToSymbioticaHomophonic(
   if (!/^[01]*$/.test(payload)) {
     throw new Error("Payload must be binary string (0s and 1s only).");
   }
-  if (payload.length > 31) {
-    throw new Error("Payload max 31 bits (5-bit length prefix limit).");
+  if (payload.length > 30) {
+    throw new Error("Payload max 30 bits (a length of 31 is the START mark).");
   }
 
   const fullPayload = `${formatBits(payload.length, 5)}${payload}`;
@@ -337,6 +339,52 @@ export function encodeLatinToSymbioticaHomophonic(
   };
 }
 
+// Open frame: 11111 START, then 5 bits per character, then 00000 END. Same rules as
+// message_to_bits and read_message in skills/symbiotica/scripts/homophonic_channel.py.
+const START = "11111";
+const END = "00000";
+const OPEN_CHARS = "\0ABCDEFGHIJKLMNOPQRSTUVWXYZ ,!?"; // index = value; 27 is the space
+
+/** The spelled message in a line's carrier bits, or null when the line has no open frame. */
+export function readMessage(bits: string): string | null {
+  if (!bits.startsWith(START)) return null;
+  let out = "";
+  let i = 5;
+  for (; i + 5 <= bits.length && bits.slice(i, i + 5) !== END; i += 5) {
+    const char = OPEN_CHARS[parseInt(bits.slice(i, i + 5), 2)];
+    if (char === undefined) return null;
+    out += char;
+  }
+  if (bits.slice(i).includes("1") || out.length < 2 || out !== out.trim()) return null;
+  return out;
+}
+
+export interface MessageEncodeResult {
+  encodedText: string;
+  message: string;
+  carriersTotal: number;
+  bitsEncoded: string;
+}
+
+/** Hides a spelled message in a Latin cover. Needs 5 + 5 carriers per character. */
+export function encodeMessage(text: string, message: string): MessageEncodeResult {
+  const upper = message.toUpperCase();
+  const chars = Array.from(upper);
+  const bad = Array.from(new Set(chars.filter((c) => c === "\0" || !OPEN_CHARS.includes(c))));
+  if (bad.length > 0) {
+    throw new Error(`A hidden message holds A-Z, space and , ! ? only, not ${bad.join(" ")}`);
+  }
+  if (chars.length < 2 || upper !== upper.trim()) {
+    throw new Error("A hidden message needs 2 or more characters and no space at either end.");
+  }
+  const body = START + chars.map((c) => formatBits(OPEN_CHARS.indexOf(c), 5)).join("");
+  const room = Array.from(text).filter((char) => isLatinCarrier(char)).length - body.length;
+  // With fewer than 5 carriers left, the line's end closes the message.
+  const bitsEncoded = body + END.slice(0, Math.max(0, room));
+  const { encodedText, carriersTotal } = embedFrame(text, bitsEncoded, "zero");
+  return { encodedText, message: upper, carriersTotal, bitsEncoded };
+}
+
 // Stegotext: 5-bit character encoding
 const STEGOTEXT_CHARS: Record<number, string> = {
   0: ' ', 1: 'A', 2: 'B', 3: 'C', 4: 'D', 5: 'E', 6: 'F', 7: 'G',
@@ -352,7 +400,7 @@ const SYMBIENT_IDS: Record<number, string> = {
 export interface StegotextDecodeResult {
   hidden: string;
   symbient: string | null;
-  format: 'hybrid' | 'legacy' | 'standard';
+  format: 'open' | 'hybrid' | 'legacy' | 'standard';
   rawBits: string;
   error?: string;
 }
@@ -364,6 +412,11 @@ export function decodeStegotextPayload(text: string): StegotextDecodeResult {
 
   if (rawBits.length < 8) {
     return { hidden: '', symbient: null, format: 'standard', rawBits, error: 'insufficient carriers' };
+  }
+
+  const message = readMessage(rawBits);
+  if (message) {
+    return { hidden: message, symbient: null, format: 'open', rawBits };
   }
 
   // Auto-detect format by checking first 5 bits
@@ -551,7 +604,9 @@ export function decodeHomophonicPayload(
   const rawBits = carrierBits.join("");
   // Fewer than 5 carriers is no length prefix at all (same as
   // homophonic_channel.py): a partial prefix is not a length.
-  const hasPrefix = rawBits.length >= 5;
+  // A spelled message is no payload either: its first letter is not a signer.
+  const message = readMessage(rawBits);
+  const hasPrefix = rawBits.length >= 5 && message === null;
   const lengthPrefix = rawBits.slice(0, 5);
   const declaredLength = hasPrefix ? parseInt(lengthPrefix, 2) : 0;
   const payload = hasPrefix ? rawBits.slice(5, 5 + declaredLength) : "";
@@ -566,6 +621,7 @@ export function decodeHomophonicPayload(
       lengthPrefix,
       declaredLength,
       truncated,
+      message,
     },
   };
 }

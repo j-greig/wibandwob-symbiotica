@@ -2,6 +2,7 @@ import {
   decodeSymbioticaToLatin,
   encodeLatinToSymbiotica,
   encodeLatinToSymbioticaHomophonic,
+  encodeMessage,
   decodeHomophonicPayload,
   decodeStegotextPayload,
   payloadAsLetters,
@@ -46,8 +47,12 @@ function wordOf(bits: string): string | null {
   return bits.length >= 10 ? payloadAsLetters(bits) : null;
 }
 
-function setPayloadOutput(bits: string): void {
-  payloadOutput.value = bits;
+function setPayloadOutput(bits: string, message?: string | null): void {
+  payloadOutput.value = message ?? bits;
+  if (message) {
+    payloadLetters.hidden = true;
+    return;
+  }
   // Five bits name a signer; ten or more in fives can spell a word.
   const reading =
     bits.length === 5 ? SYMBIENT_CODES[bits] : wordOf(bits);
@@ -176,10 +181,21 @@ function countCarriers(symbiotica: string): number {
   ).length;
 }
 
-function normalizePayload(raw: string): { bits: string; hadInvalid: boolean } {
-  const cleaned = raw.replace(/\s+/g, "");
-  const stripped = cleaned.replace(/[^01]/g, "");
-  return { bits: stripped, hadInvalid: cleaned !== stripped };
+/** What the payload box asks for: 0s and 1s are raw bits, anything else is a message to spell. */
+function readPayloadInput(raw: string): { bits: string; message: string } {
+  const compact = raw.replace(/\s+/g, "");
+  return /^[01]*$/.test(compact)
+    ? { bits: compact, message: "" }
+    : { bits: "", message: raw.trim().replace(/\s+/g, " ") };
+}
+
+/** One group of 5 per letter: "11111 START · 01111 O · 10111 W · 01100 L · END". */
+function spellOut(rawBits: string, message: string): string {
+  const letters = Array.from(message).map(
+    (char, i) =>
+      `${rawBits.slice(5 + 5 * i, 10 + 5 * i)} ${char === " " ? "space" : char}`,
+  );
+  return ["11111 START", ...letters, "END"].join(" · ");
 }
 
 function buildSymbioticaPreviewTokens(
@@ -275,6 +291,7 @@ function renderPayloadSummary(
   declaredLength: number,
   truncated: boolean,
   noteText: string,
+  message?: string | null,
 ): void {
   const signer = signerLabel(payload);
   const consumed =
@@ -283,19 +300,23 @@ function renderPayloadSummary(
   const legend = document.createElement("div");
   legend.className = "payload-legend";
   legend.innerHTML = `
-    <span class="legend-item"><span class="legend-swatch bit-prefix"></span>prefix</span>
-    <span class="legend-item"><span class="legend-swatch bit-payload"></span>payload</span>
+    <span class="legend-item"><span class="legend-swatch bit-prefix"></span>${message ? "start" : "prefix"}</span>
+    <span class="legend-item"><span class="legend-swatch bit-payload"></span>${message ? "message" : "payload"}</span>
     <span class="legend-item"><span class="legend-swatch bit-padding"></span>padding</span>
   `;
 
-  const rows = [
+  const rows = (message ? [
+    { label: "raw bits", value: rawBits },
+    { label: "read in fives", value: spellOut(rawBits, message) },
+    { label: "message", value: message },
+  ] : [
     { label: "raw bits", value: rawBits || "-----" },
     { label: "length prefix", value: lengthPrefix || "-----" },
     { label: "payload", value: payload || "-----" },
     ...(wordOf(payload) ? [{ label: "as letters", value: wordOf(payload) as string }] : []),
     { label: "signer", value: signer },
     { label: "consumed", value: consumed },
-  ].map(({ label, value }) => {
+  ]).map(({ label, value }) => {
     const row = document.createElement("div");
     row.className = "payload-row";
 
@@ -318,6 +339,34 @@ function renderPayloadSummary(
     : noteText;
 
   payloadSummary.replaceChildren(legend, ...rows, note);
+}
+
+/** Readouts for a line that carries a spelled message (START, letters, END). */
+function showMessage(
+  symbiotica: string,
+  message: string,
+  rawBits: string,
+  carriers: number,
+): void {
+  const messageBits = 5 * message.length;
+  setPayloadOutput("", message);
+  hideStegotext();
+  capacity.textContent = `carriers: ${carriers} | bits: ${5 + messageBits}`;
+  signerBadge.textContent = `hidden: ${message}`;
+  renderChannelPreview(
+    buildSymbioticaPreviewTokens(symbiotica),
+    5 + messageBits - 1,
+    messageBits,
+  );
+  renderPayloadSummary(
+    rawBits,
+    "",
+    "",
+    0,
+    false,
+    "11111 starts the message. A = 1 ... Z = 26, 27 is a space. 00000 or the end of the line ends it.",
+    message,
+  );
 }
 
 function translateFrom(side: Side): void {
@@ -343,16 +392,8 @@ function translateFrom(side: Side): void {
   const secretEnabled = secretModeToggle.checked;
 
   if (secretEnabled) {
-    const { bits, hadInvalid } = normalizePayload(payloadInput.value);
-    hasPayloadIntent = bits.length > 0;
-    if (hadInvalid) {
-      payloadInput.value = bits;
-      setStatus(
-        "Payload accepts only 0 or 1. Invalid characters removed.",
-        "error",
-        1800,
-      );
-    }
+    const { bits, message } = readPayloadInput(payloadInput.value);
+    hasPayloadIntent = bits.length > 0 || message.length > 0;
 
     if (sourceLang === "english") {
       // No payload, or a payload that cannot be embedded: show the plain
@@ -365,6 +406,16 @@ function translateFrom(side: Side): void {
 
       if (!hasPayloadIntent) {
         showPlain();
+      } else if (message) {
+        try {
+          const encoded = encodeMessage(source.value, message);
+          output = encoded.encodedText;
+          showMessage(output, encoded.message, encoded.bitsEncoded, encoded.carriersTotal);
+        } catch (err) {
+          const text = err instanceof Error ? err.message : "Secret channel failed.";
+          showPlain();
+          setStatus(`${text} Shown without a message.`, "error");
+        }
       } else {
       try {
         const encoded = encodeLatinToSymbioticaHomophonic(
@@ -408,6 +459,14 @@ function translateFrom(side: Side): void {
         jkPreference: jkPreferenceSelect.value as JkPreference,
         strict: false,
       });
+      if (decoded.metadata.message) {
+        showMessage(
+          source.value,
+          decoded.metadata.message,
+          decoded.metadata.rawBits,
+          decoded.metadata.carriersFound,
+        );
+      } else {
       setPayloadOutput(decoded.payload);
       capacity.textContent = `carriers: ${decoded.metadata.carriersFound} | bits: ${decoded.metadata.declaredLength}`;
 
@@ -451,6 +510,7 @@ function translateFrom(side: Side): void {
             ? "fewer than 5 carrier glyphs: no length prefix, no payload."
             : "payload ends after length prefix plus declared length.",
       );
+      }
     }
   } else {
     if (sourceLang === "english") {
@@ -511,7 +571,7 @@ payloadInput.addEventListener("input", () => {
   // A payload is embedded while encoding, so encode from the English pane
   // even if the Symbiotica pane was edited last.
   const englishText = leftLang === "english" ? leftText : rightText;
-  if (normalizePayload(payloadInput.value).bits && englishText.value.trim()) {
+  if (payloadInput.value.trim() && englishText.value.trim()) {
     lastEdited = leftLang === "english" ? "left" : "right";
   }
   translateFrom(lastEdited);

@@ -92,6 +92,19 @@ if "## Frames" not in read("skills/symbiotica/references/homophonics.md"):
 if "/skill/references/homophonics.md" not in read("website-symbiotica/llms.txt"):
     fail("website-symbiotica/llms.txt: no link to /skill/references/homophonics.md")
 
+# The worked hidden-message example: the line and its ruler are what the tool writes.
+sys.path.insert(0, str(ROOT / "skills/symbiotica/scripts"))
+sys.dont_write_bytecode = True
+import homophonic_channel as hc
+example, meta = hc.encode_message("THERE IS NOTHING HIDDEN IN THIS SENTENCE, I INSIST", "OWL")
+bits = meta["bits_encoded"]
+ruler = "bits       " + "    ".join(" ".join(bits[i:i + 5]) for i in range(0, len(bits), 5))
+for f in ("README.md", "skills/symbiotica/SKILL.md", "skills/symbiotica/references/homophonics.md",
+          "website-symbiotica/index.html", "website-symbiotica/llms.txt"):
+    for what, text in (("line", example), ("ruler", ruler)):
+        if text not in read(f):
+            fail(f"{f}: hidden-message example {what} differs from encode_message()")
+
 # The skill is the only copy of the tools, docs and packet. Every bundled file SKILL.md names
 # must exist, and the site copies (written by tools/build_site.py) must not be in git.
 import subprocess
@@ -116,10 +129,12 @@ with tempfile.TemporaryDirectory() as tmp:
         for p in skill_dir.rglob("*"):
             if p.is_file() and "__pycache__" not in p.parts:
                 want["skill/" + p.relative_to(skill_dir).as_posix()] = p
+                if p.parent != skill_dir:  # relative links in /skill.md open from the site root
+                    want[p.relative_to(skill_dir).as_posix()] = p
         for rel, src in want.items():
             if not (out / rel).is_file() or (out / rel).read_bytes() != src.read_bytes():
                 fail(f"tools/build_site.py: /{rel} missing or differs from {src.relative_to(ROOT)}")
-tracked = subprocess.run(["git", "ls-files", "website-symbiotica/skill.md", "website-symbiotica/skill", "website-symbiotica/tools"], cwd=ROOT, capture_output=True, text=True).stdout.split()
+tracked = subprocess.run(["git", "ls-files", "website-symbiotica/skill.md", "website-symbiotica/skill", "website-symbiotica/tools", "website-symbiotica/references", "website-symbiotica/scripts", "website-symbiotica/assets/symbiotica-info-packet.txt"], cwd=ROOT, capture_output=True, text=True).stdout.split()
 for t in tracked:
     if (ROOT / t).exists():
         fail(f"{t}: tracked in git, but tools/build_site.py writes it; git rm --cached it")

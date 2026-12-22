@@ -13,7 +13,10 @@ HYBRID FORMAT (backwards compatible):
     - Extended decoders also extract the hidden text
     - "Signed roast" - recipient knows WHO sent it AND the hidden message
 
-LEGACY FORMAT (stegotext-only):
+OPEN FORMAT (unsigned, readable by eye):
+    [11111 START][5-bit chars, A=1 ... Z=26, 27=space , ! ? = 28-30][00000 END]
+
+LEGACY FORMAT (read only; stegotext-only):
     [8-bit text-len][5-bit chars...]
 
 Encoding: 5-bit per char (space=0, A-Z=1-26, punctuation=27-31)
@@ -84,6 +87,22 @@ try:  # the full 32-slot registry, when homophonic_channel.py sits beside this f
 except ImportError:
     pass
 SYMBIENT_NAMES = {v: k for k, v in SYMBIENT_IDS.items()}
+
+
+OPEN_CHARS = {**{i: chr(64 + i) for i in range(1, 27)}, 27: ' ', 28: ',', 29: '!', 30: '?'}
+
+
+def read_open(bits: str):
+    """The spelled message of an open frame, or None. Same rule as read_message in homophonic_channel.py."""
+    if not bits.startswith('11111'):
+        return None
+    out, i = '', 5
+    while i + 5 <= len(bits) and bits[i:i + 5] != '00000':
+        c = OPEN_CHARS.get(int(bits[i:i + 5], 2))
+        if c is None:
+            return None
+        out, i = out + c, i + 5
+    return out if '1' not in bits[i:] and len(out) >= 2 and out == out.strip() else None
 
 
 def text_to_bits(text: str, mode: str = '5bit') -> str:
@@ -236,6 +255,7 @@ def decode_stegotext(encoded: str) -> Tuple[str, str, str, dict]:
         (surface_plaintext, hidden_message, symbient_name, metadata)
 
     Auto-detects format:
+        - Open: first 5 bits = 11111 START, then letters, then 00000 END
         - Hybrid: first 5 bits = 5, next 5 = symbient ID, then 8-bit text len
         - Legacy: first 8 bits = text length directly
     """
@@ -279,6 +299,14 @@ def decode_stegotext(encoded: str) -> Tuple[str, str, str, dict]:
 
     if len(bitstring) < 8:
         return ''.join(plaintext), '', None, {'error': 'insufficient carriers'}
+
+    message = read_open(bitstring)
+    if message:
+        return ''.join(plaintext), message, None, {
+            'format': 'open',
+            'carriers_found': len(bits),
+            'raw_bits': bitstring,
+        }
 
     # Auto-detect format by checking first 5 bits
     first_5 = int(bitstring[0:5], 2)
