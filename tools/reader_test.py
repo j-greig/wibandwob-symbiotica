@@ -60,7 +60,11 @@ def command(reader):
     if kind == "claude":
         return ["claude", "--safe-mode", "-p", "--tools", "", "--no-session-persistence"] + (["--model", model] if model else [])
     if kind == "codex":
-        return ["codex", "exec", "--sandbox", "read-only", "--skip-git-repo-check", "--ignore-user-config"] + (["-m", model] if model else []) + ["-"]
+        off = ("shell_tool", "unified_exec", "plugins", "apps", "hooks", "multi_agent", "goals", "image_generation")
+        return (["codex", "exec", "--sandbox", "read-only", "--skip-git-repo-check", "--ignore-user-config", "--ignore-rules", "--ephemeral",
+                 "--enable", "skip_host_skill_discovery", "-c", "skills.include_instructions=false", "-c", "skills.bundled.enabled=false",
+                 "-c", "project_doc_max_bytes=0", "-c", 'web_search="disabled"']
+                + [x for f in off for x in ("--disable", f)] + (["-m", model] if model else []) + ["-"])
     sys.exit(f"unknown reader {reader}")
 
 
@@ -98,7 +102,7 @@ def main():
     for r in rows:
         print(f"{r['result']:7} {r['reader']:20} {r['doc']:12} {r['word']:6} {r['secs']:4} s")
         if a.answers or r["result"] != "found":
-            print("        " + r["answer"][-1200:].replace("\n", "\n        "))
+            print("        " + r["answer"][-8000:].replace("\n", "\n        "))
     print(f"\n{sum(r['result'] == 'found' for r in rows)} of {len(rows)} found the hidden word")
     sys.exit(any(r["result"] != "found" and r["doc"] != "none" for r in rows))
 

@@ -21,7 +21,8 @@ S स or §    T ᠲ    U უ    V व or वा    W ው    X ǁ    Y У    Z �
   S    स   Devanagari       §   section sign
   V    व   Devanagari       वा  the same, with a bar after it
 
-Go word by word. Write the bit for every D, I, N, S and V. Skip all other letters.
+Go word by word and write the bits down as in the example below: one bit for every
+D, I, N, S and V. Skip all other letters.
 Join the bits and cut them into fives.
 If the first five are 11111, a message starts. If not, there is no hidden word to read
 (the line may carry a signature: see the link at the end).
@@ -33,7 +34,8 @@ Each five after that is a letter:
   V 10110   W 10111   X 11000   Y 11001   Z 11010   space 11011
 
 00000 is the end. The end of the line is also the end.
-If it does not spell a word, look again at each glyph: one wrong bit changes a letter.
+11111 at the start means there is a word. If yours comes out as nonsense, you misread or
+skipped a glyph: go back through the line and check each word's bits again.
 The two N glyphs are the easiest to mix up.
 
 

@@ -23,7 +23,7 @@ Use this when you cannot run the script. A line can say two things: the letters,
 
 The letters say THERE IS NOTHING HIDDEN IN THIS SENTENCE, I INSIST. The glyph choices say OWL.
 
-1. Go one word at a time. Write a bit for each D, I, N, S and V: 0 or 1 from this table. Skip every other glyph.
+1. Go one word at a time and write the bits down, as in the second table. Write a bit for each D, I, N, S and V: 0 or 1 from this table. Skip every other glyph.
 
 | | D | I | N | S | V |
 |---|---|---|---|---|---|
@@ -45,7 +45,7 @@ The letters say THERE IS NOTHING HIDDEN IN THIS SENTENCE, I INSIST. The glyph ch
 3. If the first five are `11111`, that is START: a message follows. No letter is 31.
 4. Each five is a number: 1 = A to 26 = Z, 27 = space, 28 = `,` 29 = `!` 30 = `?`. Landmarks: E 5, J 10, O 15, T 20, Y 25.
 5. Stop at `00000` (END) or at the end of the line.
-6. If the letters do not spell a word, check each glyph again. ن (Arabic, 0) and น (Thai, 1) are the easiest to mix up.
+6. START means there is a message. If yours comes out as nonsense, you misread or skipped a glyph: go back and check each word's bits. ن (Arabic, 0) and น (Thai, 1) are the easiest to mix up.
 
 ```
 carriers   I S N I N    I D D N I    N I S S N    N I I N S    I S

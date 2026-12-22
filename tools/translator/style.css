@@ -494,6 +494,10 @@ body[data-secret="on"] .pane {
   opacity: 0.8;
 }
 
+.key-hint a {
+  color: var(--accent);
+}
+
 .secret-details summary {
   cursor: pointer;
   font-family: var(--font-display);

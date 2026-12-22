@@ -1041,3 +1041,7 @@ pre.packet-box {
 .key-note {
   margin: 16px 0 0;
 }
+
+.key-note a {
+  color: var(--accent);
+}

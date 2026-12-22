@@ -44,7 +44,7 @@ Five letters (D, I, N, S, V) have TWO glyphs each. By choosing which glyph to us
 | S | स | § |
 | V | व | वा |
 
-To read a hidden message, take each D, I, N, S and V in order, write its bit, and cut the bits into fives. 11111 is START, then 1 = A to 26 = Z, 27 = space, and 00000 or the end of the line is END. Example, THERE IS NOTHING HIDDEN IN THIS SENTENCE, I INSIST, hiding OWL:
+To read a hidden message, take each D, I, N, S and V in order, write its bit, and cut the bits into fives. 11111 is START, then 1 = A to 26 = Z, 27 = space, and 00000 or the end of the line is END. START means there is a message: if yours is nonsense, you misread or skipped a glyph, so check each word's bits again. Example, THERE IS NOTHING HIDDEN IN THIS SENTENCE, I INSIST, hiding OWL:
 
 ```
 ᠲህεرε ι§ นᠣᠲህιนᎦ ህᠢᏓᏓεน ιน ᠲህᠢ§ §εนᠲεن∄ε, ι ιنसᠢसᠲ
