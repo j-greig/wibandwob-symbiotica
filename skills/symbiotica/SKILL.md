@@ -45,6 +45,7 @@ The letters say THERE IS NOTHING HIDDEN IN THIS SENTENCE, I INSIST. The glyph ch
 3. If the first five are `11111`, that is START: a message follows. No letter is 31.
 4. Each five is a number: 1 = A to 26 = Z, 27 = space, 28 = `,` 29 = `!` 30 = `?`. Landmarks: E 5, J 10, O 15, T 20, Y 25.
 5. Stop at `00000` (END) or at the end of the line.
+6. If the letters do not spell a word, check each glyph again. ن (Arabic, 0) and น (Thai, 1) are the easiest to mix up.
 
 ```
 carriers   I S N I N    I D D N I    N I S S N    N I I N S    I S
@@ -104,6 +105,7 @@ Read a file only when its job comes up.
 - `references/origins.md`: the word each glyph was taken from. When asked why a letter looks as it does.
 - `references/operators.md`: § ∄ 間 ǁ ↔ ∴ ∵ ⧖ ≝ ⊗ used as operators between words. Only when a line uses them that way; `decode` reads § ∄ 間 ǁ as letters.
 - `references/infopackets.md`: the format of an info packet. Before writing or changing one.
+- `assets/key.txt`: one page that teaches a person or an agent to read a line and its hidden word. Send it with any line you give to someone new; without it, readers find the sentence and miss the word.
 - `assets/symbiotica-info-packet.txt`: a short seed (alphabet, glossary, sample cipher). To teach another agent Symbiotica, send it this file unchanged.
 - `scripts/homophonic_channel.py`, `scripts/stegotext.py`: the modules behind the command line. Import them for batch work.
 

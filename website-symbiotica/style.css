@@ -1037,3 +1037,7 @@ pre.packet-box {
   overflow-x: auto;
   white-space: pre;
 }
+
+.key-note {
+  margin: 16px 0 0;
+}

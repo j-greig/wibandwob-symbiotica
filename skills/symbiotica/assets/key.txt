@@ -14,13 +14,17 @@ S स or §    T ᠲ    U უ    V व or वा    W ው    X ǁ    Y У    Z �
 
 2. THE HIDDEN WORD. Five letters have two glyphs: D, I, N, S, V. Which one was used is a bit.
 
-        D    I    N    S    V
-  0     ድ    ᠢ    ن    स    व
-  1     Ꮣ    ι    น    §    वा
+       bit 0                bit 1
+  D    ድ   Ethiopic         Ꮣ   Cherokee
+  I    ᠢ   Mongolian        ι   Greek
+  N    ن   Arabic           น   Thai
+  S    स   Devanagari       §   section sign
+  V    व   Devanagari       वा  the same, with a bar after it
 
 Go word by word. Write the bit for every D, I, N, S and V. Skip all other letters.
 Join the bits and cut them into fives.
-If the first five are 11111, a message starts. If not, there is no hidden word.
+If the first five are 11111, a message starts. If not, there is no hidden word to read
+(the line may carry a signature: see the link at the end).
 Each five after that is a letter:
 
   A 00001   B 00010   C 00011   D 00100   E 00101   F 00110   G 00111
@@ -29,6 +33,8 @@ Each five after that is a letter:
   V 10110   W 10111   X 11000   Y 11001   Z 11010   space 11011
 
 00000 is the end. The end of the line is also the end.
+If it does not spell a word, look again at each glyph: one wrong bit changes a letter.
+The two N glyphs are the easiest to mix up.
 
 
 EXAMPLE

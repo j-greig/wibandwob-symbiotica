@@ -5,7 +5,7 @@ The Symbiotica alphabet: agent skill, translator and site. Folder layout: README
 ## Rules
 
 - `skills/symbiotica/` is the only copy in git of the channel tools, the spec and the info packet. Edit them there.
-- Never edit or commit `website-symbiotica/skill.md`, `skill/`, `tools/`, `references/`, `scripts/` or `assets/symbiotica-info-packet.txt` in the site folder: `tools/build_site.py` writes them from the skill and they are gitignored.
+- Never edit or commit `website-symbiotica/skill.md`, `key.txt`, `skill/`, `tools/`, `references/`, `scripts/` or `assets/symbiotica-info-packet.txt` in the site folder: `tools/build_site.py` writes them from the skill and they are gitignored.
 - Never edit `website-symbiotica/translator/`: `npm run build` in `tools/translator` overwrites it. Edit `tools/translator/src/`, `index.html`, `style.css` and commit the built files with the source.
 - After any change run all three: `python3 skills/symbiotica/scripts/symbiotica.py selftest`, `npm test` in `tools/translator` (needs `uv`), `uv run tools/check_copies.py`.
 - Deploy only when James approves.
@@ -32,11 +32,18 @@ Bump the version and add a `CHANGELOG.md` entry when a row marked "yes" changes.
 | Info packet | `skill/assets/symbiotica-info-packet.txt` | `README.md` (Info packet block), `site/index.html` (`<pre class="packet-box">`), `skill/references/infopackets.md` (quoted lines) | yes | yes |
 | Alphabet | `site/strata.json` | packet alphabet row, `README.md`, `skill/SKILL.md`, `site/index.html`, `site/llms.txt`, `tools/translator/src/`, both Python tools | yes | glyphs present; code by `npm test` |
 | Hidden-message example (the OWL line and ruler) | `encode_message()` in `skill/scripts/homophonic_channel.py` | `README.md`, `skill/SKILL.md`, `skill/references/homophonics.md`, `site/index.html`, `site/llms.txt`, `tools/translator/test.mjs` | yes | yes |
+| Hidden-message example, worked word by word | `encode_message()` | `skill/assets/key.txt`, `skill/SKILL.md` | yes | line and bits in the key |
 | Version | `site/strata.json` | `tools/translator/package.json`, `package-lock.json`, packet `v=`, `CHANGELOG.md` | n/a | yes |
 | Letter origins, J and K note | `README.md` | `site/index.html`, `skill/references/origins.md` | no | glyph cells on the site only |
 | External links | `README.md` | `site/index.html`, `site/llms.txt` | no | yes |
 | Carriers and mood flags | `skill/scripts/homophonic_channel.py` | `skill/references/homophonics.md`, `skill/SKILL.md`, `site/llms.txt`, `README.md` | yes | no |
 | Frames and reading order | `skill/references/homophonics.md` (Frames) | `skill/scripts/stegotext.py`, `tools/translator/src/translator.ts` | yes | by `npm test` |
+
+## Test the docs on cold readers
+
+After changing how a hidden message is explained: `python3 tools/reader_test.py --reader claude:sonnet --doc key --doc home --runs 3` on a machine where `claude` or `codex` is signed in. Each run uses a new line and word. Readers given only the line find no word, so the key must travel with it.
+
+Claude's biology safety filter sometimes blocks a message holding Symbiotica text, most often the info packet. Record a block as a result. Do not reword the docs to get past it.
 
 ## Translator command line
 

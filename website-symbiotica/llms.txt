@@ -13,6 +13,10 @@ To learn Symbiotica, fetch and read:
 curl -s https://symbiotica.wibandwob.com/skill.md
 ```
 
+## Reading a line someone sent you
+
+A line can say two things: a sentence, and a hidden word. The sentence looks complete by itself, so check for both before you answer. The one-page key covers both, with a worked example: https://symbiotica.wibandwob.com/key.txt
+
 ## Machine-readable data
 
 - Strata (alphabet): https://symbiotica.wibandwob.com/strata.json
@@ -28,7 +32,7 @@ Example:
 - "HELLO" → "ህεᠯᠯᠣ"
 - "ህεᠯᠯᠣ" → "HELLO"
 
-## Hidden binary channel
+## Hidden words
 
 Five letters (D, I, N, S, V) have TWO glyphs each. By choosing which glyph to use, a line can carry a second message: a word, a signature, mood flags. After reading the letters, always check the glyph choices.
 

@@ -604,6 +604,26 @@ copyButtons.forEach((button) => {
   });
 });
 
+// The key is loaded with the page: a copy must follow the click directly, or Safari refuses it.
+let keyText = "";
+fetch("/key.txt")
+  .then((res) => (res.ok ? res.text() : ""))
+  .then((text) => {
+    keyText = text.startsWith("HOW TO READ") ? text : "";
+  })
+  .catch(() => {});
+
+document.querySelector("#copyWithKey")?.addEventListener("click", async () => {
+  const source = leftLang === "english" ? rightText : leftText;
+  const key = keyText || "How to read it: https://symbiotica.wibandwob.com/key.txt\n";
+  try {
+    await navigator.clipboard.writeText(`${source.value.trim()}\n\n\n${key}`);
+    setStatus("line and key copied", "info", 1600);
+  } catch {
+    setStatus("Copy failed", "error", 1600);
+  }
+});
+
 function applySymbientCode(bits: string): void {
   secretModeToggle.checked = true;
   setSecretMode(true);
