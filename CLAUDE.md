@@ -8,6 +8,7 @@ The Symbiotica alphabet: agent skill, translator and site. Folder layout: README
 - Never edit or commit `website-symbiotica/skill.md`, `key.txt`, `skill/`, `tools/`, `references/`, `scripts/` or `assets/symbiotica-info-packet.txt` in the site folder: `tools/build_site.py` writes them from the skill and they are gitignored.
 - Never edit `website-symbiotica/translator/`: `npm run build` in `tools/translator` overwrites it. Edit `tools/translator/src/`, `index.html`, `style.css` and commit the built files with the source.
 - After any change run all three: `python3 skills/symbiotica/scripts/symbiotica.py selftest`, `npm test` in `tools/translator` (needs `uv`), `uv run tools/check_copies.py`.
+- This repository is public. `tools/hooks/pre-push` stops a push that carries a file copied from a private one (`git config core.hooksPath tools/hooks` once per clone). Read private drawings from where they live; never copy them in.
 - Deploy only when James approves.
 
 ## Gotchas
